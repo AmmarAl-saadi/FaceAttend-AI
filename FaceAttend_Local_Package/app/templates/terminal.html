@@ -1,0 +1,130 @@
+{% extends "layouts/app.html" %}
+{% block title %}Live AI Terminal & Telemetry{% endblock %}
+{% block page_title %}Live AI Terminal & Recognition Telemetry{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:20px;padding:18px 24px;border-radius:16px;box-shadow:var(--shadow-card)">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:12px;height:12px;border-radius:50%;background:#10b981;box-shadow:0 0 10px #10b981;animation:pulse 1.5s infinite"></div>
+            <div>
+                <h3 style="font-size:1.05rem;font-weight:800;color:var(--text-primary);margin:0">Live Biometric Stream & Engine Output</h3>
+                <p style="font-size:.78rem;color:var(--text-muted);margin:2px 0 0">
+                    Mode: <strong style="color:var(--primary)">{{ app_mode|upper }}</strong> | Active Profiles: <strong style="color:var(--success)">{{ staff_count }} Staff</strong>, <strong style="color:#f59e0b">{{ vip_count }} VIPs</strong>
+                </p>
+            </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px">
+            <button type="button" onclick="triggerSync()" class="btn btn-secondary btn-sm" id="btnSync" style="font-weight:700;padding:8px 14px">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;margin-right:6px"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                Sync Cache
+            </button>
+            <button type="button" onclick="clearTerminalView()" class="btn btn-secondary btn-sm" style="font-weight:700;padding:8px 14px">
+                Clear View
+            </button>
+            <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text-secondary);cursor:pointer;font-weight:600;margin:0">
+                <input type="checkbox" id="autoScrollCheck" checked> Auto-Scroll
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- ── Black Terminal Console Window ── -->
+<div class="card" style="background:#090d16;border:1px solid #1e293b;border-radius:18px;padding:0;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.5)">
+    <!-- Terminal Bar -->
+    <div style="background:#0f172a;padding:10px 18px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;align-items:center;gap:8px">
+            <span style="width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block"></span>
+            <span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;display:inline-block"></span>
+            <span style="width:10px;height:10px;border-radius:50%;background:#10b981;display:inline-block"></span>
+            <span style="margin-left:12px;font-family:monospace;font-size:.78rem;color:#94a3b8;font-weight:700">faceattend-ai-engine ~ live_stdout</span>
+        </div>
+        <div style="font-family:monospace;font-size:.75rem;color:#64748b" id="logCounter">
+            0 logs stream
+        </div>
+    </div>
+
+    <!-- Terminal Output -->
+    <div id="terminalStreamBox" style="height:560px;overflow-y:auto;padding:18px 20px;font-family:'Courier New', Consolas, monospace;font-size:.85rem;line-height:1.6;color:#e2e8f0;background:#090d16">
+        <div style="color:#64748b;margin-bottom:12px">// Connecting to FaceAttend AI Camera Worker telemetry...</div>
+    </div>
+</div>
+
+<script>
+let seenLogKeys = new Set();
+let logCount = 0;
+
+function formatLogLine(item) {
+    const ts = `<span style="color:#64748b">[${item.timestamp}]</span>`;
+    let lvlColor = "#38bdf8";
+    if (item.level === "SUCCESS") lvlColor = "#4ade80";
+    else if (item.level === "WARNING") lvlColor = "#fbbf24";
+    else if (item.level === "ERROR") lvlColor = "#f87171";
+
+    const badge = `<span style="color:${lvlColor};font-weight:bold">${item.level}</span>`;
+    let msg = item.message;
+
+    // Highlight similarity percentages
+    msg = msg.replace(/(Sim=[\d\.]+%)/g, '<strong style="color:#22d3ee">$1</strong>');
+    msg = msg.replace(/(Thresh=[\d\.]+%)/g, '<span style="color:#94a3b8">$1</span>');
+    msg = msg.replace(/Verified Employee ([\w\s\-]+)/g, '<strong style="color:#4ade80">Verified Employee $1</strong>');
+    msg = msg.replace(/\[CHECK-IN \(Entrance\)\]/g, '<span style="color:#34d399;font-weight:bold">[CHECK-IN]</span>');
+    msg = msg.replace(/\[CHECK-OUT \(Exit\)\]/g, '<span style="color:#60a5fa;font-weight:bold">[CHECK-OUT]</span>');
+
+    return `<div style="margin-bottom:4px;word-break:break-all">${ts} ${badge} ${msg}</div>`;
+}
+
+async function pollTerminalStream() {
+    try {
+        const res = await fetch('/api/terminal/logs?t=' + Date.now());
+        if (!res.ok) return;
+        const data = await res.json();
+        const box = document.getElementById('terminalStreamBox');
+        const autoScroll = document.getElementById('autoScrollCheck').checked;
+        let added = false;
+
+        data.forEach(item => {
+            const key = item.timestamp + '_' + item.message;
+            if (!seenLogKeys.has(key)) {
+                seenLogKeys.add(key);
+                logCount++;
+                box.innerHTML += formatLogLine(item);
+                added = true;
+            }
+        });
+
+        if (added) {
+            document.getElementById('logCounter').innerText = `${logCount} logs stream`;
+            if (autoScroll) {
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+    } catch(e) {}
+}
+
+async function triggerSync() {
+    const btn = document.getElementById('btnSync');
+    btn.disabled = true;
+    try {
+        const res = await fetch('/api/terminal/trigger-inspect', { method: 'POST' });
+        const data = await res.json();
+        alert(data.message || 'Cache refreshed');
+    } catch(e) {
+        alert('Sync error: ' + e);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function clearTerminalView() {
+    document.getElementById('terminalStreamBox').innerHTML = '<div style="color:#64748b">// View cleared. Waiting for next telemetry packet...</div>';
+    seenLogKeys.clear();
+    logCount = 0;
+    document.getElementById('logCounter').innerText = '0 logs stream';
+}
+
+setInterval(pollTerminalStream, 1000);
+pollTerminalStream();
+</script>
+{% endblock %}

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ocean">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Setup & Activation — FaceAttend Hospitality</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/static/img/favicon.png?v=9.2.0">
+    <link rel="shortcut icon" href="/static/favicon.ico?v=9.2.0">
+    <link rel="stylesheet" href="/static/css/app.css?v=9.2.0">
+    <style>
+        :root {
+            --primary: #0b5497;
+            --primary-hover: #073b6b;
+            --primary-light: #eff6ff;
+            --border-color: #e2e8f0;
+            --text-dark: #0f172a;
+            --text-slate: #334155;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 50% 0%, #eff6ff 0%, #f8fafc 55%, #f1f5f9 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            color: var(--text-dark);
+            position: relative;
+        }
+
+        .setup-container {
+            width: 100%;
+            max-width: 640px;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 44px 40px;
+            box-shadow: 0 20px 45px -10px rgba(11, 84, 151, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .logo-circle {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            padding: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 24px rgba(11, 84, 151, 0.12);
+        }
+
+        .logo-circle img {
+            width: 90%;
+            height: 90%;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+
+        .badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #0b5497;
+            padding: 4px 14px;
+            border-radius: 9999px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .brand-title {
+            font-size: 1.75rem;
+            font-weight: 900;
+            color: #0b5497;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+        }
+
+        .brand-subtitle {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+            font-weight: 600;
+        }
+
+        /* Step Progress Indicators */
+        .steps-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 32px;
+            position: relative;
+        }
+
+        .steps-nav::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 45px;
+            right: 45px;
+            height: 2px;
+            background: #e2e8f0;
+            z-index: 0;
+        }
+
+        .step-indicator {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #f8fafc;
+            border: 2px solid #cbd5e1;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.92rem;
+            transition: all 0.25s ease;
+        }
+
+        .step-indicator.active .step-circle {
+            background: #0b5497;
+            border-color: #0b5497;
+            color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(11, 84, 151, 0.16);
+            transform: scale(1.05);
+        }
+
+        .step-indicator.completed .step-circle {
+            background: #10b981;
+            border-color: #10b981;
+            color: #ffffff;
+        }
+
+        .step-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-align: center;
+            transition: color 0.25s ease;
+        }
+
+        .step-indicator.active .step-label {
+            color: #0b5497;
+            font-weight: 800;
+        }
+
+        .step-indicator.completed .step-label {
+            color: #059669;
+            font-weight: 700;
+        }
+
+        /* Form Steps */
+        .step-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .step-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-heading {
+            font-size: 1.18rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            letter-spacing: -0.01em;
+        }
+
+        .step-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 22px;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.83rem;
+            font-weight: 700;
+            color: var(--text-slate);
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: var(--text-dark);
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 0.92rem;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        .form-control:focus {
+            border-color: #0b5497;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(11, 84, 151, 0.14);
+        }
+
+        .form-control::placeholder {
+            color: #94a3b8;
+        }
+
+        select.form-control {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364748b' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            cursor: pointer;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .info-card {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 14px 16px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 0.84rem;
+            color: #1e40af;
+            line-height: 1.45;
+        }
+
+        .info-card svg {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            color: #0b5497;
+            margin-top: 1px;
+        }
+
+        .warning-card {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            padding: 14px 16px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 0.84rem;
+            color: #92400e;
+            line-height: 1.45;
+        }
+
+        .warning-card svg {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            color: #d97706;
+            margin-top: 1px;
+        }
+
+        .actions-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 26px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            gap: 14px;
+        }
+
+        .btn {
+            padding: 12px 22px;
+            border-radius: 12px;
+            font-size: 0.92rem;
+            font-weight: 750;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            border: none;
+            font-family: inherit;
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--text-slate);
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-secondary:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: var(--text-dark);
+        }
+
+        .btn-primary {
+            background: #0b5497;
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(11, 84, 151, 0.22);
+        }
+
+        .btn-primary:hover {
+            background: #073b6b;
+            box-shadow: 0 6px 18px rgba(11, 84, 151, 0.32);
+            transform: translateY(-1px);
+        }
+
+        .btn-launch {
+            background: linear-gradient(135deg, #0b5497 0%, #1572c2 100%);
+            color: #ffffff;
+            font-weight: 850;
+            box-shadow: 0 6px 20px rgba(11, 84, 151, 0.28);
+        }
+
+        .btn-launch:hover {
+            box-shadow: 0 8px 25px rgba(11, 84, 151, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .error-banner {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pin-preview {
+            letter-spacing: 0.3em;
+            font-size: 1.2rem;
+            font-weight: 800;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="setup-container">
+    <div class="brand-header">
+        <div class="logo-circle">
+            <img src="/static/img/logo.png?v=9.4.0" alt="Logo">
+        </div>
+        <div>
+            <div class="badge-pill">
+                Executive Hospitality Appliance
+            </div>
+        </div>
+        <h1 class="brand-title">FaceAttend Hospitality</h1>
+        <p class="brand-subtitle">Property Configuration & Staff Account Provisioning</p>
+    </div>
+
+    <!-- Stepper Navigation -->
+    <div class="steps-nav">
+        <div class="step-indicator active" id="indicator-1">
+            <div class="step-circle">1</div>
+            <span class="step-label">Establishment</span>
+        </div>
+        <div class="step-indicator" id="indicator-2">
+            <div class="step-circle">2</div>
+            <span class="step-label">Master Admin</span>
+        </div>
+        <div class="step-indicator" id="indicator-3">
+            <div class="step-circle">3</div>
+            <span class="step-label">Front Desk</span>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="error-banner">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <form id="setupForm" method="POST" action="/setup">
+        <!-- Step 1: Establishment Info -->
+        <div class="step-content active" id="step-1">
+            <h2 class="step-heading">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" color="#0b5497"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                Establishment Identity
+            </h2>
+            <p class="step-desc">Enter your property name and operational category. This will personalize all receptionist screens and VIP greetings.</p>
+
+            <div class="form-group">
+                <label class="form-label" for="property_name">Property / Venue Name *</label>
+                <input type="text" id="property_name" name="property_name" class="form-control" placeholder="e.g. The Grand Horizon Hotel & Lounge" required autofocus>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="property_type">Venue Category *</label>
+                    <select id="property_type" name="property_type" class="form-control" required>
+                        <option value="restaurant">Fine Dining Restaurant</option>
+                        <option value="hotel">Luxury Hotel & Suites</option>
+                        <option value="lounge">VIP Lounge / Private Club</option>
+                        <option value="both">Resort & Culinary Venue</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="station_name">Reception Station Label</label>
+                    <input type="text" id="station_name" name="station_name" class="form-control" placeholder="e.g. Main Reception or VIP Concierge">
+                </div>
+            </div>
+
+            <div class="info-card">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <div>Private On-Premise Storage: All biometric logs, guest dossiers, and operational records remain strictly secured on your local appliance hardware. Zero external tracking.</div>
+            </div>
+
+            <div class="actions-row">
+                <div></div>
+                <button type="button" class="btn btn-primary" onclick="goToStep(2)">
+                    Continue to Admin Setup
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 2: Master Admin Account -->
+        <div class="step-content" id="step-2">
+            <h2 class="step-heading">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" color="#0b5497"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                Master Administrator Account
+            </h2>
+            <p class="step-desc">Create your primary owner credentials. The administrator possesses full authority over camera feeds, team accounts, and database settings.</p>
+
+            <div class="form-group">
+                <label class="form-label" for="admin_name">Administrator Full Name *</label>
+                <input type="text" id="admin_name" name="admin_name" class="form-control" placeholder="e.g. Alexandra Sterling" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="admin_email">Admin Email Address *</label>
+                <input type="email" id="admin_email" name="admin_email" class="form-control" placeholder="admin@yourproperty.com" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="admin_password">Admin Password *</label>
+                    <input type="password" id="admin_password" name="admin_password" class="form-control" placeholder="Min. 6 characters" minlength="6" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="admin_password_confirm">Confirm Password *</label>
+                    <input type="password" id="admin_password_confirm" class="form-control" placeholder="Repeat password" required>
+                </div>
+            </div>
+
+            <div class="actions-row">
+                <button type="button" class="btn btn-secondary" onclick="goToStep(1)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                    Back
+                </button>
+                <button type="button" class="btn btn-primary" onclick="validateAndGoToStep3()">
+                    Continue to Reception Setup
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 3: Front-Desk Reception Account -->
+        <div class="step-content" id="step-3">
+            <h2 class="step-heading">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" color="#0b5497"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Front-Desk Receptionist Account
+            </h2>
+            <p class="step-desc">Create the account used by front-desk hosts to view real-time VIP arrivals, hear audio greeting prompts, and escort guests.</p>
+
+            <div class="form-group">
+                <label class="form-label" for="reception_name">Receptionist / Host Name *</label>
+                <input type="text" id="reception_name" name="reception_name" class="form-control" placeholder="e.g. Julian Vance or Front Desk Host" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="reception_email">Login Username / Email *</label>
+                    <input type="text" id="reception_email" name="reception_email" class="form-control" placeholder="reception@yourproperty.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="reception_password">Reception Password *</label>
+                    <input type="password" id="reception_password" name="reception_password" class="form-control" placeholder="Min. 6 characters" minlength="6" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="reception_pin">Quick 4-Digit Tablet PIN (Optional)</label>
+                <input type="text" id="reception_pin" name="reception_pin" maxlength="6" class="form-control pin-preview" placeholder="••••">
+                <span style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;display:block">Allows fast shift unlock on reception kiosks and tablets without typing full credentials.</span>
+            </div>
+
+            <div class="warning-card">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <div>Front-Desk Access Control: Receptionist accounts are dedicated to live guest recognition, arrival greetings, and table seating escort, maintaining strict administrative security.</div>
+            </div>
+
+            <div class="actions-row">
+                <button type="button" class="btn btn-secondary" onclick="goToStep(2)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                    Back
+                </button>
+                <button type="submit" class="btn btn-launch" id="submitBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    Complete Setup & Launch System
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    function goToStep(step) {
+        // Hide all steps
+        document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.step-indicator').forEach(el => el.classList.remove('active'));
+
+        // Show selected
+        const targetStep = document.getElementById('step-' + step);
+        const targetInd = document.getElementById('indicator-' + step);
+        if (targetStep) targetStep.classList.add('active');
+        if (targetInd) targetInd.classList.add('active');
+
+        // Mark previous steps as completed
+        for (let i = 1; i < step; i++) {
+            const ind = document.getElementById('indicator-' + i);
+            if (ind) ind.classList.add('completed');
+        }
+        for (let i = step; i <= 3; i++) {
+            const ind = document.getElementById('indicator-' + i);
+            if (ind && i !== step) ind.classList.remove('completed');
+        }
+    }
+
+    function validateAndGoToStep3() {
+        const adminName = document.getElementById('admin_name').value.trim();
+        const adminEmail = document.getElementById('admin_email').value.trim();
+        const pw = document.getElementById('admin_password').value;
+        const confirmPw = document.getElementById('admin_password_confirm').value;
+
+        if (!adminName) {
+            alert('Please enter the Administrator Full Name.');
+            document.getElementById('admin_name').focus();
+            return;
+        }
+        if (!adminEmail || !adminEmail.includes('@')) {
+            alert('Please enter a valid Admin Email Address.');
+            document.getElementById('admin_email').focus();
+            return;
+        }
+        if (!pw || pw.length < 6) {
+            alert('Admin Password must be at least 6 characters long.');
+            document.getElementById('admin_password').focus();
+            return;
+        }
+        if (pw !== confirmPw) {
+            alert('Admin passwords do not match. Please re-enter.');
+            document.getElementById('admin_password_confirm').focus();
+            return;
+        }
+
+        goToStep(3);
+    }
+
+    document.getElementById('setupForm').addEventListener('submit', function(e) {
+        const recName = document.getElementById('reception_name').value.trim();
+        const recEmail = document.getElementById('reception_email').value.trim();
+        const recPw = document.getElementById('reception_password').value;
+
+        if (!recName || !recEmail || !recPw) {
+            e.preventDefault();
+            alert('Please complete all required reception account fields.');
+            goToStep(3);
+            return;
+        }
+        if (recPw.length < 6) {
+            e.preventDefault();
+            alert('Reception Password must be at least 6 characters.');
+            goToStep(3);
+            return;
+        }
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerHTML = 'Activating System...';
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,107 @@
+# Local utility & push scripts (LOCAL ONLY)
+PUSH_TO_GITHUB.bat
+temp_status.txt
+temp_git_status.txt
+old_readme.txt
+
+# Environment variables, credentials & secrets
+.env
+.env.*
+.env.backup
+.env.production
+!.env.example
+*.key
+*.secret
+*.pem
+*.crt
+*.cert
+*.p12
+*.pfx
+*.pkcs12
+*.id_rsa
+*.id_ed25519
+*auth.json
+*oauth*
+*token*
+*credential*
+
+# Dependencies
+vendor/
+node_modules/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+
+# Logs and runtime data
+*.log
+storage/logs/*.log
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/pail/
+public/storage
+public/hot
+public/build
+
+# Python AI Vector Cache & SQLite Databases
+*.db
+*.sqlite
+*.sqlite3
+recognition_service/faces/
+recognition_service/logs/
+recognition_service/snapshots/
+recognition_service/*.db
+recognition_service/*.sqlite
+
+# Large temporary packages & zip archives
+*.zip
+*.tar.gz
+/Temp*
+Update_*
+
+FaceAttend_Local_Package/data/snapshots/
+FaceAttend_Local_Package/debug_*.jpg
+FaceAttend_Local_Package/data/*.db*
+FaceAttend_Local_Package/data/*.sqlite*
+FaceAttend_Local_Package/bundled/
+FaceAttend_Local_Package/*.py
+!FaceAttend_Local_Package/test_e2e_full.py
+
+# Independent Master Repositories
+FaceAttend_Hospitality_Master/
+FaceAttend_Corporate_Master/
+
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.zed/
+.nova/
+.cursor/
+.codex/
+*.swp
+*.swo
+
+# Large model weights & executables
+*.onnx
+*.exe
+*.bin
+*.pth
+*.pt
+*.dll
+.freebuff/
+.agents/
+.claude/
+
+# Local hidden data & scratch dirs
+recognition_service/.data/
+recognition_service/scratch/
+**/license.key
+**/.snapshots/
+**/scratch/

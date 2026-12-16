@@ -1,0 +1,130 @@
+{% extends "layouts/app.html" %}
+{% block title %}Corporate Attendance & Policy Rules{% endblock %}
+{% block page_title %}Attendance & Payroll Policy Rules{% endblock %}
+
+{% block content %}
+<div style="max-width:920px;margin:0 auto">
+    <div class="card">
+        <div class="card-header" style="border-bottom:1px solid var(--border);padding-bottom:16px;margin-bottom:24px">
+            <h2 class="card-title" style="display:flex;align-items:center;gap:10px;font-size:1.25rem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px;height:24px;color:var(--accent)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                Corporate Work Schedule & Salary Audit Policy Rules
+            </h2>
+            <p style="font-size:.85rem;color:var(--text-muted);margin-top:6px;line-height:1.5">
+                Define your company's global attendance rules. All payroll calculations, working hours targets, overtime pay rates, grace periods, and absence deductions are dynamically computed based on these rules.
+            </p>
+        </div>
+
+        <form method="POST" action="/attendance-rules">
+
+            <!-- Module 1: Work Schedule & Weekend Rules -->
+            <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:24px">
+                <h3 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:8px">
+                    Standard Work Schedule & Weekend Policy
+                </h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:18px;margin-bottom:16px">
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Working Days / Month *</label>
+                        <input type="number" name="monthly_working_days" value="{{ rules.monthly_working_days }}" class="form-control" style="width:100%" min="1" max="31" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">Monthly shift days (e.g. 26 days)</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Daily Shift Hours *</label>
+                        <input type="number" step="0.5" name="standard_daily_hours" value="{{ rules.standard_daily_hours }}" class="form-control" style="width:100%" min="1" max="24" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">Required daily hours (e.g. 8.0 hrs)</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Shift Start Time *</label>
+                        <input type="time" name="shift_start_time" value="{{ rules.shift_start_time or '09:00' }}" class="form-control" style="width:100%" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">e.g. 09:00 AM or 10:00 AM</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Shift End Time *</label>
+                        <input type="time" name="shift_end_time" value="{{ rules.shift_end_time or '17:00' }}" class="form-control" style="width:100%" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">e.g. 05:00 PM or 06:00 PM</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:8px;display:block">Select Official Non-Working Weekend Days:</label>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap">
+                        {% set days_map = [('monday', 'Monday'), ('tuesday', 'Tuesday'), ('wednesday', 'Wednesday'), ('thursday', 'Thursday'), ('friday', 'Friday'), ('saturday', 'Saturday'), ('sunday', 'Sunday')] %}
+                        {% for key, label in days_map %}
+                        <label style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.04);border:1px solid var(--border);padding:8px 14px;border-radius:8px;cursor:pointer">
+                            <input type="checkbox" name="weekend_days" value="{{ key }}" {% if key in selected_weekends %}checked{% endif %} style="width:16px;height:16px;accent-color:var(--accent)">
+                            <span style="font-size:.85rem;font-weight:600;color:var(--text-primary)">{{ label }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <span style="font-size:.73rem;color:var(--text-muted);margin-top:6px;display:block">Checked days will be flagged as official non-working weekend days for overtime multipliers.</span>
+                </div>
+            </div>
+
+            <!-- Module 2: Punctuality & Grace Period Thresholds -->
+            <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:24px">
+                <h3 style="font-size:1rem;font-weight:700;color:#f59e0b;margin-bottom:18px;display:flex;align-items:center;gap:8px">
+                    ⏰ Punctuality & Absence Thresholds
+                </h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Late Arrival Grace Period (Minutes) *</label>
+                        <input type="number" name="late_grace_minutes" value="{{ rules.late_grace_minutes }}" class="form-control" style="width:100%" min="0" max="120" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">Don't mark late if employee arrives within X minutes</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Early Exit Grace Period (Minutes) *</label>
+                        <input type="number" name="early_exit_grace_minutes" value="{{ rules.early_exit_grace_minutes }}" class="form-control" style="width:100%" min="0" max="120" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">Allow leaving X minutes before shift end without penalty</span>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Half-Day Absence Threshold (Hours) *</label>
+                        <input type="number" step="0.5" name="half_day_threshold_hours" value="{{ rules.half_day_threshold_hours }}" class="form-control" style="width:100%" min="1" max="12" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">Hours below this will trigger a half-day deduction</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Unexcused Absence Salary Deduction (Days) *</label>
+                        <input type="number" step="0.5" name="unexcused_absence_penalty_days" value="{{ rules.unexcused_absence_penalty_days }}" class="form-control" style="width:100%" min="0" max="5" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">Days of daily salary deducted per unexcused missing day</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module 3: Overtime & Multipliers -->
+            <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:24px">
+                <h3 style="font-size:1rem;font-weight:700;color:var(--success);margin-bottom:18px;display:flex;align-items:center;gap:8px">
+                    Overtime Multipliers & Rates
+                </h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Regular Overtime Multiplier (1.0 - 3.0x) *</label>
+                        <input type="number" step="0.1" name="overtime_multiplier" value="{{ rules.overtime_multiplier }}" class="form-control" style="width:100%" min="1.0" max="3.0" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">Default 1.5x (150% hourly rate for workday overtime)</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="font-weight:600;font-size:.82rem;margin-bottom:6px;display:block">Weekend Overtime Multiplier (1.0 - 4.0x) *</label>
+                        <input type="number" step="0.1" name="weekend_overtime_multiplier" value="{{ rules.weekend_overtime_multiplier }}" class="form-control" style="width:100%" min="1.0" max="4.0" required>
+                        <span style="font-size:.73rem;color:var(--text-muted);margin-top:4px;display:block">Default 2.0x (200% hourly rate for weekend shifts)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div style="display:flex;justify-content:flex-end">
+                <button type="submit" class="btn btn-primary" style="padding:12px 28px;font-size:1rem;font-weight:600">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    Save Attendance Policy Rules
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

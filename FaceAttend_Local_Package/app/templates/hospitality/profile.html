@@ -1,0 +1,723 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ guest.full_name }} — VIP 360° Profile{% endblock %}
+{% block page_title %}VIP Guest Profile: {{ guest.full_name }}{% endblock %}
+
+{% block content %}
+<style>
+.vip-glow-gold { background: radial-gradient(circle, rgba(255, 215, 0, 0.12) 0%, transparent 70%); }
+.vip-glow-silver { background: radial-gradient(circle, rgba(192, 192, 192, 0.12) 0%, transparent 70%); }
+.vip-glow-bronze { background: radial-gradient(circle, rgba(205, 127, 50, 0.12) 0%, transparent 70%); }
+.vip-glow-platinum { background: radial-gradient(circle, rgba(229, 228, 226, 0.14) 0%, transparent 70%); }
+.vip-glow-default { background: radial-gradient(circle, rgba(11, 84, 151, 0.10) 0%, transparent 70%); }
+
+.vip-avatar-gold { border: 3.5px solid #FFD700; }
+.vip-avatar-silver { border: 3.5px solid #C0C0C0; }
+.vip-avatar-bronze { border: 3.5px solid #CD7F32; }
+.vip-avatar-platinum { border: 3.5px solid #E5E4E2; }
+.vip-avatar-default { border: 3.5px solid #0b5497; }
+
+.vip-pill-gold { background: rgba(255, 215, 0, 0.16); color: #b45309; border: 1.5px solid rgba(255, 215, 0, 0.5); }
+.vip-pill-silver { background: rgba(192, 192, 192, 0.18); color: #475569; border: 1.5px solid rgba(192, 192, 192, 0.5); }
+.vip-pill-bronze { background: rgba(205, 127, 50, 0.18); color: #9a3412; border: 1.5px solid rgba(205, 127, 50, 0.5); }
+.vip-pill-platinum { background: rgba(229, 228, 226, 0.22); color: #1e293b; border: 1.5px solid rgba(229, 228, 226, 0.6); }
+.vip-pill-default { background: rgba(11, 84, 151, 0.12); color: #0b5497; border: 1.5px solid rgba(11, 84, 151, 0.3); }
+
+.alert-box-warn { padding: 12px 14px; border-radius: 12px; background: #fef2f2; border: 1.5px solid #fecaca; }
+.alert-box-normal { padding: 12px 14px; border-radius: 12px; background: #ffffff; border: 1px solid #e2e8f0; }
+
+.alert-title-warn { font-size: .70rem; font-weight: 800; color: #b91c1c; text-transform: uppercase; }
+.alert-title-normal { font-size: .70rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+
+.alert-desc-warn { font-size: .88rem; font-weight: 800; color: #dc2626; margin-top: 2px; }
+.alert-desc-normal { font-size: .88rem; font-weight: 800; color: var(--text-primary); margin-top: 2px; }
+
+.dossier-box-warn { padding: 10px 14px; border-radius: 12px; background: #fef2f2; border: 1px solid #fecaca; }
+.dossier-box-normal { padding: 10px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; }
+</style>
+
+<!-- ── Top Navigation & Quick Actions Bar ─────────────────── -->
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px">
+        <a href="/hospitality/guests" class="btn btn-secondary btn-sm" style="display:inline-flex;align-items:center;gap:6px;font-weight:700">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px"><polyline points="15 18 9 12 15 6"/></svg>
+            Back to VIP Directory
+        </a>
+        <span style="color:var(--text-muted);font-size:.85rem">•</span>
+        <span style="font-size:.82rem;font-weight:700;color:var(--text-secondary)">Customer 360° Intelligence Hub</span>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button onclick="speakGreetingScript()" class="btn btn-secondary btn-sm" style="display:inline-flex;align-items:center;gap:6px;font-weight:800;color:#0b5497;background:#f0f9ff;border-color:#bae6fd">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            Speak Audio Welcome
+        </button>
+        <button onclick="openOrderModal()" class="btn btn-primary btn-sm" style="background:#0b5497;border-color:#0b5497;font-weight:800;display:inline-flex;align-items:center;gap:6px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:15px;height:15px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Record What He Ordered
+        </button>
+        <button onclick="openQuickUpdateModal()" class="btn btn-secondary btn-sm" style="font-weight:700;display:inline-flex;align-items:center;gap:6px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Edit Preferences
+        </button>
+        <button onclick="window.print()" class="btn btn-secondary btn-sm" title="Print VIP Briefing Slip" style="font-weight:700">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        </button>
+    </div>
+</div>
+
+<!-- ── Hero VIP Identity Card ─────────────────────────────── -->
+<div class="card" style="padding:24px 28px;border-radius:20px;margin-bottom:24px;box-shadow:var(--shadow-card);background:#ffffff;border:1px solid #e2e8f0;position:relative;overflow:hidden">
+    <div class="vip-glow-{{ guest.vip_level or 'default' }}" style="position:absolute;top:0;right:0;width:240px;height:240px;pointer-events:none"></div>
+
+    <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+        <!-- Biometric Avatar -->
+        <div class="vip-avatar-{{ guest.vip_level or 'default' }}" style="position:relative;width:105px;height:105px;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 8px 24px rgba(11,84,151,0.2);flex-shrink:0">
+            {% if guest.photo_path %}
+            <img src="/{{ guest.photo_path }}" style="width:100%;height:100%;object-fit:cover" alt="vip face">
+            {% else %}
+            <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#0b5497;color:#fff;font-size:2.2rem;font-weight:900">
+                {{ guest.full_name[0] | upper }}
+            </div>
+            {% endif %}
+            <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(15,23,42,0.85);text-align:center;padding:2px 0;font-size:.60rem;color:#10b981;font-weight:800;letter-spacing:0.04em">
+                BIOMETRIC
+            </div>
+        </div>
+
+        <!-- Name & Core Info -->
+        <div style="flex:1;min-width:260px">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
+                <h1 style="font-size:1.75rem;font-weight:900;color:var(--text-primary);letter-spacing:-0.02em;margin:0">
+                    {{ guest.full_name }}
+                </h1>
+                <span class="badge vip-pill-{{ guest.vip_level or 'default' }}" style="font-size:.82rem;font-weight:900;padding:5px 14px;border-radius:99px">
+                    {{ guest.vip_label() }}
+                </span>
+                <span style="background:rgba(11,84,151,0.08);color:#0b5497;border:1px solid rgba(11,84,151,0.2);font-size:.76rem;font-weight:800;padding:4px 10px;border-radius:8px">
+                    {{ 'Hotel / Resort' if guest.property_type == 'hotel' else 'Fine Dining & Lounge' }}
+                </span>
+            </div>
+
+            <!-- Contacts & Links -->
+            <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem;color:var(--text-secondary);align-items:center">
+                {% if guest.phone %}
+                <a href="tel:{{ guest.phone }}" style="color:var(--text-secondary);text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-weight:600">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;color:#0b5497"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    {{ guest.phone }}
+                </a>
+                <a href="https://wa.me/{{ guest.phone | replace('+', '') | replace(' ', '') | replace('-', '') }}" target="_blank" style="color:#10b981;font-weight:700;font-size:.78rem;text-decoration:none">
+                    WhatsApp Chat
+                </a>
+                {% endif %}
+
+                {% if guest.email %}
+                <a href="mailto:{{ guest.email }}" style="color:var(--text-secondary);text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-weight:600">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;color:#0b5497"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    {{ guest.email }}
+                </a>
+                {% endif %}
+
+                <span style="color:var(--text-muted);font-size:.80rem">
+                    Registered: {{ guest.created_at.strftime('%b %d, %Y') if guest.created_at else 'Recent' }}
+                </span>
+            </div>
+        </div>
+
+        <!-- 4 Key Performance Indicators (KPI Chips) -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(115px, 1fr));gap:12px;width:100%;max-width:540px">
+            <!-- Metric 1: Total Visits -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px 14px;border-radius:14px;text-align:center">
+                <div style="font-size:.70rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);font-weight:800">Total Visits</div>
+                <div style="font-size:1.35rem;font-weight:900;color:#f59e0b;margin-top:2px">{{ guest.total_visits }}</div>
+                <div style="font-size:.65rem;color:var(--text-muted)">Check-ins</div>
+            </div>
+
+            <!-- Metric 2: Orders Logged -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px 14px;border-radius:14px;text-align:center">
+                <div style="font-size:.70rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);font-weight:800">Orders Log</div>
+                <div style="font-size:1.35rem;font-weight:900;color:#0b5497;margin-top:2px">{{ total_orders }}</div>
+                <div style="font-size:.65rem;color:var(--text-muted)">Gastronomic</div>
+            </div>
+
+            <!-- Metric 3: Total Spend -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px 14px;border-radius:14px;text-align:center">
+                <div style="font-size:.70rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);font-weight:800">Total Spend</div>
+                <div style="font-size:1.35rem;font-weight:900;color:#10b981;margin-top:2px">${{ total_spend }}</div>
+                <div style="font-size:.65rem;color:var(--text-muted)">Avg ${{ avg_order_value }}</div>
+            </div>
+
+            <!-- Metric 4: Reserved Seating -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px 14px;border-radius:14px;text-align:center">
+                <div style="font-size:.70rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);font-weight:800">Preferred Seat</div>
+                <div style="font-size:1.1rem;font-weight:900;color:var(--text-primary);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                    {{ guest.preferred_room_type if guest.property_type == 'hotel' else (guest.preferred_table or 'Any Table') }}
+                </div>
+                <div style="font-size:.65rem;color:var(--text-muted)">Always Reserved</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- RECEPTIONIST GREET & PREPARE INTELLIGENCE HUB               -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="card" style="padding:22px 26px;border-radius:20px;margin-bottom:24px;background:linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);border:2px solid #0b5497;box-shadow:0 8px 25px rgba(11,84,151,0.12);position:relative">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;flex-wrap:wrap;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:36px;height:36px;border-radius:10px;background:#0b5497;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(11,84,151,0.3)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:18px;height:18px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div>
+                <h2 style="font-size:1.15rem;font-weight:900;color:#0b5497;margin:0">
+                    Receptionist VIP Greeting & Preparation Assistant
+                </h2>
+                <div style="font-size:.76rem;color:var(--text-muted)">Deliver instantaneous prestigious hospitality the exact second {{ guest.full_name }} arrives</div>
+            </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px">
+            <button onclick="speakGreetingScript()" class="btn btn-sm" style="background:#0b5497;color:#fff;border:none;border-radius:8px;font-weight:800;padding:6px 14px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(11,84,151,0.25)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                Play Audio Greeting
+            </button>
+        </div>
+    </div>
+
+    <!-- Suggested Verbal Greeting Script -->
+    <div style="margin-bottom:16px;background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:14px;padding:14px 18px">
+        <div style="font-size:.74rem;font-weight:800;text-transform:uppercase;color:#0284c7;letter-spacing:0.05em;margin-bottom:4px;display:flex;align-items:center;gap:6px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Suggested Verbal Greeting Script:
+        </div>
+        <div id="greetingScriptText" style="font-size:1.05rem;font-weight:700;color:#0c4a6e;line-height:1.4">
+            “{{ greeting_script_primary }}”
+        </div>
+        {% if greeting_script_secondary and greeting_script_secondary != greeting_script_primary %}
+        <div style="margin-top:6px;font-size:.88rem;color:#0369a1;font-style:italic">
+            Or alternative: “{{ greeting_script_secondary }}”
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 4 Receptionist Preparedness Alerts -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:14px">
+        <!-- Alert 1: VIP Protocol -->
+        <div style="padding:12px 14px;border-radius:12px;background:#ffffff;border:1px solid #e2e8f0">
+            <div style="font-size:.70rem;font-weight:800;color:var(--text-muted);text-transform:uppercase">VIP Reception Protocol</div>
+            <div style="font-size:.88rem;font-weight:800;color:#0b5497;margin-top:2px">
+                {{ guest.vip_label() }} Tier
+            </div>
+            <div style="font-size:.76rem;color:var(--text-secondary);margin-top:2px">
+                Escort immediately to table without waiting. Notify head server Marco.
+            </div>
+        </div>
+
+        <!-- Alert 2: Dietary & Critical Allergens -->
+        <div class="{% if guest.allergies %}alert-box-warn{% else %}alert-box-normal{% endif %}">
+            <div class="{% if guest.allergies %}alert-title-warn{% else %}alert-title-normal{% endif %}">
+                {% if guest.allergies %}<span style="color:#ef4444;margin-right:4px">●</span> Critical Allergens & Diet{% else %}Dietary Preferences{% endif %}
+            </div>
+            <div class="{% if guest.allergies %}alert-desc-warn{% else %}alert-desc-normal{% endif %}">
+                {{ guest.allergies or guest.dietary_restrictions or 'None Reported' }}
+            </div>
+            <div style="font-size:.76rem;color:var(--text-secondary);margin-top:2px">
+                {{ 'Kitchen chef flagged for caution.' if guest.allergies else 'Standard kitchen preparation.' }}
+            </div>
+        </div>
+
+        <!-- Alert 3: Seating & Drinks -->
+        <div style="padding:12px 14px;border-radius:12px;background:#ffffff;border:1px solid #e2e8f0">
+            <div style="font-size:.70rem;font-weight:800;color:var(--text-muted);text-transform:uppercase">Table & Beverage Choice</div>
+            <div style="font-size:.88rem;font-weight:800;color:var(--text-primary);margin-top:2px">
+                {{ guest.preferred_table or 'Table 16' }} • {{ guest.beverage_preferences or 'Sparkling Water' }}
+            </div>
+            <div style="font-size:.76rem;color:var(--text-secondary);margin-top:2px">
+                {{ guest.seating_preference or 'Pre-chill beverage glasses.' }}
+            </div>
+        </div>
+
+        <!-- Alert 4: Accompanying & Notes -->
+        <div style="padding:12px 14px;border-radius:12px;background:#ffffff;border:1px solid #e2e8f0">
+            <div style="font-size:.70rem;font-weight:800;color:var(--text-muted);text-transform:uppercase">Accompanying & Special Note</div>
+            <div style="font-size:.88rem;font-weight:800;color:var(--text-primary);margin-top:2px">
+                {{ guest.linked_guests or 'Arrives Solo' }}
+            </div>
+            <div style="font-size:.76rem;color:var(--text-secondary);margin-top:2px">
+                {{ guest.greeting_guide or guest.notes or 'Greet warmly with personal recognition.' }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- DEEP-DIVE GRID: ORDERS / GASTRONOMY & PREFERENCES DOSSIER   -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div style="display:grid;grid-template-columns:1.35fr 1fr;gap:24px">
+
+    <!-- ── LEFT COLUMN: WHAT HE ORDERED & GASTRONOMIC HISTORY ── -->
+    <div>
+        <div class="card" style="padding:22px 24px;border-radius:20px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:var(--shadow-card);margin-bottom:24px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;border-bottom:1px solid #e2e8f0;padding-bottom:14px">
+                <div>
+                    <h3 style="font-size:1.15rem;font-weight:900;color:var(--text-primary);display:flex;align-items:center;gap:8px">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;color:#0b5497"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+                        What He Ordered (Gastronomic Records)
+                    </h3>
+                    <div style="font-size:.76rem;color:var(--text-muted)">Complete log of meals, signature dishes, preferences, and kitchen instructions</div>
+                </div>
+
+                <button onclick="openOrderModal()" class="btn btn-sm" style="background:#0b5497;color:#fff;border:none;font-weight:800;border-radius:8px;padding:6px 12px;display:flex;align-items:center;gap:5px">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    + Add Order
+                </button>
+            </div>
+
+            <!-- Favorite Dishes Summary Chips -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;margin-bottom:18px">
+                <div style="font-size:.72rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.04em;margin-bottom:8px">
+                    Most Frequently Preferred Dishes & Drinks:
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    {% if guest.top_dishes %}
+                        {% for dish in guest.top_dishes %}
+                        <span style="background:#ffffff;border:1px solid #cbd5e1;color:#0b5497;font-weight:800;font-size:.78rem;padding:4px 10px;border-radius:99px;box-shadow:0 1px 3px rgba(0,0,0,0.04)">
+                            {{ dish }}
+                        </span>
+                        {% endfor %}
+                    {% else %}
+                        <span style="color:var(--text-muted);font-size:.78rem;font-style:italic">No favorite dishes logged yet. Record his orders below to build taste intelligence.</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Orders Feed / Timeline -->
+            <div style="display:flex;flex-direction:column;gap:14px">
+                {% for order in orders %}
+                <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;box-shadow:0 2px 6px rgba(11,84,151,0.04);transition:all .2s">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+                        <div>
+                            <span style="background:rgba(11,84,151,0.09);color:#0b5497;font-weight:800;font-size:.70rem;padding:3px 8px;border-radius:6px;text-transform:uppercase">
+                                {{ order.order_type }}
+                            </span>
+                            <span style="font-size:.78rem;color:var(--text-muted);margin-left:8px;font-weight:600">
+                                {{ order.order_date.strftime('%b %d, %Y — %I:%M %p') if order.order_date else '' }}
+                            </span>
+                            {% if order.table_or_room %}
+                            <span style="font-size:.78rem;color:var(--text-secondary);margin-left:8px;font-weight:700">
+                                • {{ order.table_or_room }}
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <div style="display:flex;align-items:center;gap:10px">
+                            {% if order.total_amount %}
+                            <span style="font-weight:900;color:#10b981;font-size:.95rem">
+                                ${{ "%.2f"|format(order.total_amount) }}
+                            </span>
+                            {% endif %}
+                            <form method="POST" action="/hospitality/guests/{{ guest.id }}/orders/{{ order.id }}/delete" onsubmit="return confirm('Delete this order record?');" style="margin:0">
+                                <button type="submit" style="background:transparent;border:none;color:#ef4444;cursor:pointer;padding:2px;display:flex;align-items:center" title="Delete record">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Items Ordered Badges -->
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+                        {% for itm in order.items_list %}
+                        <span style="background:#f1f5f9;color:var(--text-primary);font-size:.82rem;font-weight:700;padding:4px 10px;border-radius:8px;border:1px solid #e2e8f0">
+                            {{ itm }}
+                        </span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Special Requests & Kitchen Instructions -->
+                    {% if order.special_requests %}
+                    <div style="font-size:.80rem;color:#b45309;background:#fffbeb;border:1px solid #fde68a;padding:6px 10px;border-radius:8px;margin-bottom:6px">
+                        <strong>Kitchen Request:</strong> {{ order.special_requests }}
+                    </div>
+                    {% endif %}
+
+                    {% if order.staff_server or order.notes %}
+                    <div style="display:flex;justify-content:space-between;font-size:.74rem;color:var(--text-muted)">
+                        <span>{{ 'Server: ' + order.staff_server if order.staff_server else '' }}</span>
+                        <span>{{ order.notes if order.notes else '' }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <!-- Empty State with 1-Click Sample Seed -->
+                <div style="text-align:center;padding:40px 20px;border:2px dashed #e2e8f0;border-radius:14px;background:#fafafa">
+                    <div style="width:48px;height:48px;border-radius:50%;background:#f1f5f9;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;color:#0b5497">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px;height:24px"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+                    </div>
+                    <h4 style="font-size:.98rem;font-weight:800;color:var(--text-primary);margin-bottom:4px">No Order Records Logged Yet</h4>
+                    <p style="font-size:.80rem;color:var(--text-muted);max-width:360px;margin:0 auto 14px">
+                        Log dishes, beverages, and preparation instructions so your team remembers exactly how he likes his meals.
+                    </p>
+                    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+                        <button onclick="openOrderModal()" class="btn btn-primary btn-sm" style="background:#0b5497;border-color:#0b5497;font-weight:800">
+                            + Add First Order
+                        </button>
+                        <form method="POST" action="/hospitality/guests/{{ guest.id }}/seed-sample-history" style="display:inline">
+                            <button type="submit" class="btn btn-secondary btn-sm" style="font-weight:700;color:#0b5497;border-color:#cbd5e1" title="Populate realistic orders and dining preferences">
+                                Load Sample Luxury History
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ── RIGHT COLUMN: WHAT HE PREFERRED & BIOMETRIC TIMELINE ── -->
+    <div>
+        <!-- Card 1: What He Preferred (Hospitality Intelligence Dossier) -->
+        <div class="card" style="padding:22px 24px;border-radius:20px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:var(--shadow-card);margin-bottom:24px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;border-bottom:1px solid #e2e8f0;padding-bottom:12px">
+                <h3 style="font-size:1.15rem;font-weight:900;color:var(--text-primary);display:flex;align-items:center;gap:8px">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;color:#f59e0b"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    What He Preferred (Dossier)
+                </h3>
+                <button onclick="openQuickUpdateModal()" class="btn btn-secondary btn-sm" style="font-size:.75rem;padding:4px 10px;font-weight:800;color:#0b5497">
+                    Quick Edit
+                </button>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;font-size:.86rem">
+                <!-- Seating & Room -->
+                <div style="padding:10px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
+                    <div style="color:var(--text-muted);font-size:.70rem;text-transform:uppercase;font-weight:800">
+                        {{ 'Preferred Suite / Room' if guest.property_type == 'hotel' else 'Preferred Table & Ambience' }}
+                    </div>
+                    <div style="font-weight:800;color:var(--text-primary);font-size:.95rem;margin-top:2px">
+                        {{ guest.preferred_room_type if guest.property_type == 'hotel' else (guest.preferred_table or 'Any Table') }}
+                    </div>
+                    {% if guest.seating_preference %}
+                    <div style="font-size:.78rem;color:var(--text-secondary);margin-top:2px">
+                        {{ guest.seating_preference }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Favorite Foods -->
+                <div style="padding:10px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
+                    <div style="color:var(--text-muted);font-size:.70rem;text-transform:uppercase;font-weight:800">
+                        Favorite Foods & Preparation
+                    </div>
+                    <div style="font-weight:800;color:var(--text-primary);font-size:.92rem;margin-top:2px">
+                        {{ guest.favorite_dishes or 'Not specified' }}
+                    </div>
+                </div>
+
+                <!-- Beverage Choices -->
+                <div style="padding:10px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
+                    <div style="color:var(--text-muted);font-size:.70rem;text-transform:uppercase;font-weight:800">
+                        Favorite Drink / Welcome Beverage
+                    </div>
+                    <div style="font-weight:800;color:#0b5497;font-size:.92rem;margin-top:2px">
+                        {{ guest.beverage_preferences or 'Sparkling water with lemon' }}
+                    </div>
+                </div>
+
+                <!-- Dietary & Allergens -->
+                <div class="{% if guest.allergies %}dossier-box-warn{% else %}dossier-box-normal{% endif %}">
+                    <div class="{% if guest.allergies %}alert-title-warn{% else %}alert-title-normal{% endif %}" style="font-size:.70rem">
+                        Allergies & Dietary Restrictions
+                    </div>
+                    <div class="{% if guest.allergies %}alert-desc-warn{% else %}alert-desc-normal{% endif %}" style="font-size:.90rem">
+                        {{ guest.allergies or guest.dietary_restrictions or 'None Reported' }}
+                    </div>
+                </div>
+
+                <!-- Accompanying People -->
+                {% if guest.linked_guests %}
+                <div style="padding:10px 14px;border-radius:12px;background:#f0f9ff;border:1px solid #bae6fd">
+                    <div style="color:#0369a1;font-size:.70rem;text-transform:uppercase;font-weight:800">Accompanying Party / Family</div>
+                    <div style="font-weight:800;color:#0f172a;font-size:.90rem;margin-top:2px">
+                        {{ guest.linked_guests }}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Special Dates -->
+                {% if guest.special_dates %}
+                <div style="padding:10px 14px;border-radius:12px;background:#fdf4ff;border:1px solid #f5d0fe">
+                    <div style="color:#86198f;font-size:.70rem;text-transform:uppercase;font-weight:800">Important Celebrations</div>
+                    <div style="font-weight:800;color:#581c87;font-size:.90rem;margin-top:2px">
+                        {{ guest.special_dates }}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Surprise Memory Notes -->
+                <div style="padding:10px 14px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a">
+                    <div style="color:#92400e;font-size:.70rem;text-transform:uppercase;font-weight:800">Hospitality Memory & Personal Quirks</div>
+                    <div style="font-size:.84rem;color:#78350f;margin-top:3px;line-height:1.4">
+                        {{ guest.notes or 'Always greet warmly by name. Offer immediate beverage upon arrival.' }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: Biometric CCTV Visit Timeline -->
+        <div class="card" style="padding:22px 24px;border-radius:20px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:var(--shadow-card)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;border-bottom:1px solid #e2e8f0;padding-bottom:12px">
+                <h3 style="font-size:1.15rem;font-weight:900;color:var(--text-primary);display:flex;align-items:center;gap:8px">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;color:#10b981"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Biometric Visit Timeline ({{ visits | length }})
+                </h3>
+                <span style="font-size:.74rem;color:var(--text-muted)">CCTV Recognitions</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;max-height:480px;overflow-y:auto;padding-right:4px">
+                {% for visit in visits %}
+                <div style="display:flex;gap:12px;padding:10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;align-items:center">
+                    <div style="width:60px;height:60px;border-radius:10px;overflow:hidden;background:#000;border:1.5px solid #0b5497;flex-shrink:0;cursor:pointer;position:relative"
+                         data-snap="/{{ visit.snapshot_path }}"
+                         data-caption="{{ guest.full_name }} — {{ visit.visited_at.strftime('%Y-%m-%d %I:%M %p') if visit.visited_at else '' }}"
+                         onclick="openPhotoModal(this.dataset.snap, this.dataset.caption)">
+                        {% if visit.snapshot_path %}
+                        <img src="/{{ visit.snapshot_path }}?t={{ visit.visited_at.timestamp() if visit.visited_at else 0 }}" style="width:100%;height:100%;object-fit:cover" alt="snap">
+                        <span style="position:absolute;bottom:2px;right:2px;background:rgba(15,23,42,0.85);color:#10b981;font-size:.55rem;font-weight:800;padding:1px 3px;border-radius:3px">
+                            {{ "%.0f"|format((visit.confidence_score or 1.0) * 100) }}%
+                        </span>
+                        {% else %}
+                        <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.70rem">AI</div>
+                        {% endif %}
+                    </div>
+
+                    <div style="flex:1;min-width:0">
+                        <div style="font-weight:800;font-size:.86rem;color:var(--text-primary)">
+                            {{ visit.visited_at.strftime('%b %d, %Y') if visit.visited_at else 'Unknown Date' }}
+                        </div>
+                        <div style="font-size:.75rem;color:#0b5497;font-weight:700">
+                            {{ visit.visited_at.strftime('%I:%M:%S %p') if visit.visited_at else '' }}
+                        </div>
+                        {% if visit.staff_note %}
+                        <div style="font-size:.72rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                            Note: {{ visit.staff_note }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div style="text-align:center;padding:32px 14px;color:var(--text-muted);font-size:.82rem">
+                    No CCTV entrance recognitions recorded yet.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MODAL: ADD NEW ORDER RECORD                                 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="modalOrder" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(8px);z-index:99999;align-items:center;justify-content:center;padding:16px" onclick="closeOrderModal()">
+    <div style="background:#ffffff;border-radius:20px;width:100%;max-width:540px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);overflow:hidden;border:1px solid #e2e8f0" onclick="event.stopPropagation()">
+        <div style="padding:18px 24px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;background:#f8fafc">
+            <h3 style="font-size:1.15rem;font-weight:900;color:var(--text-primary);margin:0">Record What {{ guest.full_name }} Ordered</h3>
+            <button onclick="closeOrderModal()" style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--text-muted);font-weight:bold">&times;</button>
+        </div>
+
+        <form method="POST" action="/hospitality/guests/{{ guest.id }}/orders/create" style="padding:22px 24px">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+                <div class="form-group">
+                    <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Order Category</label>
+                    <select name="order_type" class="form-control" style="width:100%">
+                        <option value="Dinner" selected>Dinner</option>
+                        <option value="Lunch">Lunch</option>
+                        <option value="Lounge / Bar">Lounge / Bar</option>
+                        <option value="Room Service">Room Service</option>
+                        <option value="Breakfast">Breakfast</option>
+                        <option value="Special Celebration">Special Celebration</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Table / Room Location</label>
+                    <input type="text" name="table_or_room" value="{{ guest.preferred_room_type if guest.property_type == 'hotel' else (guest.preferred_table or 'Table 16') }}" class="form-control" style="width:100%" placeholder="e.g. Table 16">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:14px">
+                <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Dishes & Items Ordered *</label>
+                <textarea name="items_ordered" required class="form-control" style="width:100%;height:75px" placeholder="e.g. Wagyu Ribeye Steak (Medium), Truffle Parmesan Fries, San Pellegrino (750ml), Double Espresso"></textarea>
+                <div style="font-size:.72rem;color:var(--text-muted);margin-top:3px">Separate items with commas. These build his gastronomic profile automatically.</div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:14px">
+                <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Special Requests / Preparation Instructions</label>
+                <input type="text" name="special_requests" class="form-control" style="width:100%" placeholder="e.g. Extra rosemary butter on side, lemon in sparkling water, no garlic">
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px">
+                <div class="form-group">
+                    <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Total Amount ($)</label>
+                    <input type="number" step="0.01" name="total_amount" value="0.00" class="form-control" style="width:100%">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Head Server / Staff</label>
+                    <input type="text" name="staff_server" value="{{ user.name if user else '' }}" class="form-control" style="width:100%" placeholder="e.g. Marco">
+                </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px">
+                <button type="button" onclick="closeOrderModal()" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="background:#0b5497;border-color:#0b5497;font-weight:800">Save Order Record</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MODAL: QUICK UPDATE PREFERENCES                             -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="modalQuickUpdate" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(8px);z-index:99999;align-items:center;justify-content:center;padding:16px" onclick="closeQuickUpdateModal()">
+    <div style="background:#ffffff;border-radius:20px;width:100%;max-width:580px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);overflow:hidden;border:1px solid #e2e8f0" onclick="event.stopPropagation()">
+        <div style="padding:18px 24px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;flex-shrink:0">
+            <h3 style="font-size:1.15rem;font-weight:900;color:var(--text-primary);margin:0">Quick Update Preferences for {{ guest.full_name }}</h3>
+            <button onclick="closeQuickUpdateModal()" style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--text-muted);font-weight:bold">&times;</button>
+        </div>
+
+        <form method="POST" action="/hospitality/guests/{{ guest.id }}/quick-update" style="padding:22px 24px;overflow-y:auto;flex:1">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+                <div class="form-group">
+                    <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Preferred Table / Seat</label>
+                    <input type="text" name="preferred_table" value="{{ guest.preferred_table or '' }}" class="form-control" style="width:100%" placeholder="e.g. Table 16">
+                </div>
+                <div class="form-group">
+                    <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Favorite Drinks</label>
+                    <input type="text" name="beverage_preferences" value="{{ guest.beverage_preferences or '' }}" class="form-control" style="width:100%" placeholder="e.g. San Pellegrino with lemon">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:14px">
+                <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Favorite Foods & Cooking Style</label>
+                <input type="text" name="favorite_dishes" value="{{ guest.favorite_dishes or '' }}" class="form-control" style="width:100%" placeholder="e.g. Wagyu Ribeye (Medium), Chilean Sea Bass, Truffle Fries">
+            </div>
+
+            <div class="form-group" style="margin-bottom:14px">
+                <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block;color:#ef4444"><span style="margin-right:4px">●</span> Critical Allergies & Dietary Alerts</label>
+                <input type="text" name="allergies" value="{{ guest.allergies or guest.dietary_restrictions or '' }}" class="form-control" style="width:100%" placeholder="e.g. Shellfish & Peanuts (Severe)">
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+                <div class="form-group">
+                    <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Seating & Atmosphere</label>
+                    <input type="text" name="seating_preference" value="{{ guest.seating_preference or '' }}" class="form-control" style="width:100%" placeholder="e.g. Quiet corner, window view">
+                </div>
+                <div class="form-group">
+                    <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Accompanying Party</label>
+                    <input type="text" name="linked_guests" value="{{ guest.linked_guests or '' }}" class="form-control" style="width:100%" placeholder="e.g. Wife (Sarah), Brother (Omar)">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:14px">
+                <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block;color:#0b5497">Receptionist Greeting Script Guidance</label>
+                <input type="text" name="greeting_guide" value="{{ guest.greeting_guide or '' }}" class="form-control" style="width:100%" placeholder="e.g. Greet as Sheikh Ali, escort immediately and pour sparkling water.">
+            </div>
+
+            <div class="form-group" style="margin-bottom:18px">
+                <label style="font-weight:700;font-size:.82rem;margin-bottom:4px;display:block">Hospitality Notes & Concierge Memory</label>
+                <textarea name="notes" class="form-control" style="width:100%;height:70px" placeholder="e.g. Loves fireplace view, likes bill presented discreetly">{{ guest.notes or '' }}</textarea>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px">
+                <button type="button" onclick="closeQuickUpdateModal()" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="background:#0b5497;border-color:#0b5497;font-weight:800">Save Preferences</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LIGHTBOX PHOTO MODAL                                        -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="photoLightbox" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.85);backdrop-filter:blur(10px);z-index:999999;align-items:center;justify-content:center;padding:24px" onclick="this.style.display='none'">
+    <div style="max-width:600px;text-align:center" onclick="event.stopPropagation()">
+        <img id="lightboxImg" src="" style="max-width:100%;max-height:75vh;border-radius:16px;border:3px solid #0b5497;box-shadow:0 25px 60px rgba(0,0,0,0.5)" alt="zoom">
+        <div id="lightboxCaption" style="margin-top:12px;color:#fff;font-weight:800;font-size:1rem"></div>
+        <button onclick="document.getElementById('photoLightbox').style.display='none'" class="btn btn-secondary btn-sm" style="margin-top:14px;background:rgba(255,255,255,0.2);color:#fff;border:none">Close Preview</button>
+    </div>
+</div>
+
+<script>
+function openOrderModal() {
+    document.getElementById('modalOrder').style.display = 'flex';
+}
+function closeOrderModal() {
+    document.getElementById('modalOrder').style.display = 'none';
+}
+
+function openQuickUpdateModal() {
+    document.getElementById('modalQuickUpdate').style.display = 'flex';
+}
+function closeQuickUpdateModal() {
+    document.getElementById('modalQuickUpdate').style.display = 'none';
+}
+
+function openPhotoModal(src, caption) {
+    if (!src) return;
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightboxCaption').innerText = caption || '';
+    document.getElementById('photoLightbox').style.display = 'flex';
+}
+
+function speakGreetingScript() {
+    const scriptEl = document.getElementById('greetingScriptText');
+    const rawText = scriptEl ? scriptEl.innerText.trim() : '';
+    const text = rawText.replace(/^[\u201C\u201D"']+|[\u201C\u201D"']+$/g, '').trim();
+    if (!text) return;
+
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        
+        // Gentle audio chime before speech
+        playSoftChime();
+
+        setTimeout(() => {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.95;
+            utterance.pitch = 1.05;
+
+            // Detect if Arabic
+            const isArabic = /[\u0600-\u06FF]/.test(text);
+            const voices = window.speechSynthesis.getVoices();
+            if (isArabic) {
+                const arVoice = voices.find(v => v.lang.startsWith('ar') || v.name.includes('Arabic'));
+                if (arVoice) utterance.voice = arVoice;
+            } else {
+                const enVoice = voices.find(v => (v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('David'))));
+                if (enVoice) utterance.voice = enVoice;
+            }
+
+            window.speechSynthesis.speak(utterance);
+        }, 250);
+    } else {
+        alert(text);
+    }
+}
+
+function playSoftChime() {
+    try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+        osc.frequency.exponentialRampToValueAtTime(880.00, audioCtx.currentTime + 0.18); // A5
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.36);
+    } catch(e) {}
+}
+</script>
+{% endblock %}

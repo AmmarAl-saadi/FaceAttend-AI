@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ocean">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — FaceAttend AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/static/img/favicon.png?v=9.2.0">
+    <link rel="shortcut icon" href="/static/favicon.ico?v=9.2.0">
+    <link rel="stylesheet" href="/static/css/app.css?v=9.2.0">
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fffef9;padding:24px;font-family:'Plus Jakarta Sans',sans-serif">
+
+<div class="card" style="width:100%;max-width:440px;padding:42px 36px;box-shadow:0 20px 40px -10px rgba(11,84,151,0.15);border:1px solid #e2e8f0;border-radius:24px;background:#ffffff">
+    <div style="text-align:center;margin-bottom:32px">
+        <div style="width:84px;height:84px;border-radius:50%;background:#ffffff;border:1px solid #e2e8f0;padding:6px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:18px;box-shadow:0 12px 30px rgba(11,84,151,0.2)">
+            <img src="/static/img/logo.png?v=9.4.0" alt="Logo" style="width:92%;height:92%;object-fit:contain;border-radius:50%">
+        </div>
+        <h1 style="font-size:1.65rem;font-weight:900;color:#0b5497;letter-spacing:-0.02em">FaceAttend AI</h1>
+        <p style="font-size:.85rem;color:var(--text-muted);margin-top:4px;font-weight:600">Enterprise AI Biometric & VIP Reception Appliance</p>
+    </div>
+
+    {% if error %}
+    <div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:12px 16px;border-radius:10px;margin-bottom:24px;font-size:.86rem;text-align:center;font-weight:600">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/login">
+        <div class="form-group" style="margin-bottom:20px">
+            <label style="font-weight:700;font-size:.84rem;margin-bottom:6px;display:block;color:var(--text-primary)">Email Address</label>
+            <input type="email" name="email" class="form-control" style="width:100%;box-sizing:border-box" required placeholder="admin@faceattend.local" value="admin@faceattend.local">
+        </div>
+
+        <div class="form-group" style="margin-bottom:20px">
+            <label style="font-weight:700;font-size:.84rem;margin-bottom:6px;display:block;color:var(--text-primary)">Password</label>
+            <input type="password" name="password" class="form-control" style="width:100%;box-sizing:border-box" required placeholder="••••••••" value="admin123">
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:26px">
+            <label style="display:flex;align-items:center;gap:10px;font-size:.88rem;font-weight:600;color:var(--text-primary);cursor:pointer;user-select:none">
+                <input type="checkbox" name="remember_me" checked style="accent-color:#0b5497;width:18px;height:18px;cursor:pointer">
+                <span>Remember me</span>
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:13px;font-weight:800;font-size:1rem;background:#0b5497;border-radius:12px;box-shadow:0 6px 18px rgba(11,84,151,0.25)">
+            Sign In to Appliance
+        </button>
+    </form>
+</div>
+
+</body>
+</html>

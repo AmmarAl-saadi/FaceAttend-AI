@@ -1,0 +1,327 @@
+{% extends "layouts/app.html" %}
+{% block title %}Camera & System Settings{% endblock %}
+{% block page_title %}Camera Setup & Configuration{% endblock %}
+
+{% block content %}
+{% set prefix = 'HOSP_' %}
+<form method="POST" action="/settings">
+<input type="hidden" name="ACCOUNT_TYPE" value="restaurant">
+
+<!-- Dedicated Appliance Header -->
+<div class="card" style="margin-bottom:24px;border:1.5px solid #0b5497;border-radius:18px;background:linear-gradient(135deg, rgba(11,84,151,0.05) 0%, #ffffff 100%);box-shadow:var(--shadow-card)">
+    <div class="card-header" style="border-bottom:none;padding-bottom:0">
+        <h2 class="card-title" style="color:var(--text-primary);display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:900">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0b5497" stroke-width="2.2" style="width:22px;height:22px"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            VIP Reception & Camera Configuration
+        </h2>
+        <span style="background:rgba(11,84,151,0.1);color:#0b5497;border:1px solid rgba(11,84,151,0.25);padding:5px 14px;border-radius:20px;font-size:.76rem;font-weight:800">VIP Hospitality Appliance</span>
+    </div>
+    <p style="color:var(--text-secondary);font-size:0.86rem;margin-top:6px;padding:0 24px 18px 24px">
+        Manage RTSP CCTV camera streams, guest arrival detection sensitivity, instant chime greeting parameters, and VIP matching thresholds.
+    </p>
+</div>
+
+    <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px">
+
+        <!-- Reception / Entrance Camera Card -->
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+            <div>
+                <div class="card-header">
+                    <h2 class="card-title" style="color:var(--success)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        Reception / Entrance Camera
+                    </h2>
+                    <span class="badge badge-checkin">Reception Desk</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ prefix }}VIDEO_SOURCE_CHECKIN" style="font-weight:600">RTSP Stream Link / Camera Source</label>
+                    <input type="text" id="{{ prefix }}VIDEO_SOURCE_CHECKIN" name="{{ prefix }}VIDEO_SOURCE_CHECKIN" class="form-control"
+                           value="{{ settings.get(prefix ~ 'VIDEO_SOURCE_CHECKIN', settings.get('VIDEO_SOURCE_CHECKIN', '0')) }}"
+                           placeholder="e.g. rtsp://admin:pass@192.168.1.100:554/stream or 0" required
+                           style="font-family:monospace;font-size:.9rem">
+                    <small style="color:var(--text-muted);display:block;margin-top:6px">
+                        Enter an <code>rtsp://</code> camera URL or local webcam index number (e.g. <code>0</code> or <code>1</code>).
+                    </small>
+                </div>
+            </div>
+
+            <div style="background:var(--bg-secondary);padding:12px;border-radius:8px;border:1px solid var(--border);margin-top:16px">
+                <div style="font-size:.78rem;font-weight:600;color:var(--text-secondary);margin-bottom:6px">Quick RTSP Presets:</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size:.72rem;padding:3px 8px"
+                            onclick="document.getElementById('{{ prefix }}VIDEO_SOURCE_CHECKIN').value='rtsp://admin:112233aa@192.168.0.102:554/cam/realmonitor?channel=4&subtype=0'">
+                        Dahua Ch 4
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size:.72rem;padding:3px 8px"
+                            onclick="document.getElementById('{{ prefix }}VIDEO_SOURCE_CHECKIN').value='rtsp://admin:Smart@2020@192.168.0.199:554/Streaming/Channels/101'">
+                        Hikvision Ch 1
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size:.72rem;padding:3px 8px"
+                            onclick="document.getElementById('{{ prefix }}VIDEO_SOURCE_CHECKIN').value='0'">
+                        Webcam 0
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dining / Exit Camera Card -->
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+            <div>
+                <div class="card-header">
+                    <h2 class="card-title" style="color:var(--primary)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        Dining / Exit Camera (Optional)
+                    </h2>
+                    <span class="badge" style="background:rgba(59,130,246,0.15);color:var(--primary)">Dining Exit</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ prefix }}VIDEO_SOURCE_CHECKOUT" style="font-weight:600">RTSP Stream Link (Optional)</label>
+                    <input type="text" id="{{ prefix }}VIDEO_SOURCE_CHECKOUT" name="{{ prefix }}VIDEO_SOURCE_CHECKOUT" class="form-control"
+                           value="{{ settings.get(prefix ~ 'VIDEO_SOURCE_CHECKOUT', settings.get('VIDEO_SOURCE_CHECKOUT', '')) }}"
+                           placeholder="e.g. rtsp://admin:pass@192.168.1.101:554/stream (optional)"
+                           style="font-family:monospace;font-size:.9rem">
+                    <small style="color:var(--text-muted);display:block;margin-top:6px">
+                        Enter an <code>rtsp://</code> camera URL or leave empty if using 1 camera.
+                    </small>
+                </div>
+            </div>
+
+            <div style="background:var(--bg-secondary);padding:12px;border-radius:8px;border:1px solid var(--border);margin-top:16px">
+                <div style="font-size:.78rem;font-weight:600;color:var(--text-secondary);margin-bottom:6px">Quick RTSP Presets:</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size:.72rem;padding:3px 8px"
+                            onclick="document.getElementById('{{ prefix }}VIDEO_SOURCE_CHECKOUT').value='rtsp://admin:112233aa@192.168.0.102:554/cam/realmonitor?channel=2&subtype=0'">
+                        Dahua Ch 2
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size:.72rem;padding:3px 8px"
+                            onclick="document.getElementById('{{ prefix }}VIDEO_SOURCE_CHECKOUT').value='rtsp://admin:12345@192.168.1.64:554/Streaming/Channels/201'">
+                        Hikvision Ch 2
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size:.72rem;padding:3px 8px"
+                            onclick="document.getElementById('{{ prefix }}VIDEO_SOURCE_CHECKOUT').value='1'">
+                        Webcam 1
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AI Recognition Tuning Card -->
+    <div class="card" style="margin-bottom:24px">
+        <div class="card-header">
+            <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                VIP Facial Recognition & AI Parameters
+            </h2>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:20px">
+            
+            <!-- VIP Guest Match Threshold -->
+            <div class="form-group">
+                <label for="{{ prefix }}GUEST_CONFIDENCE_THRESHOLD" style="font-weight:600">VIP Guest Match Similarity Threshold (0.10 - 0.99)</label>
+                <input type="number" step="0.01" min="0.1" max="0.99" id="{{ prefix }}GUEST_CONFIDENCE_THRESHOLD" name="{{ prefix }}GUEST_CONFIDENCE_THRESHOLD" class="form-control"
+                       value="{{ settings.get(prefix ~ 'GUEST_CONFIDENCE_THRESHOLD', settings.get('GUEST_CONFIDENCE_THRESHOLD', '0.35')) }}" required>
+                <small style="color:var(--text-muted);display:block;margin-top:4px">
+                    <strong>VIP match:</strong> Default <code>0.35</code> (35%). Optimal for instant greeting chime as guests walk in.
+                </small>
+            </div>
+
+            <!-- VIP Guest Alert Cooldown -->
+            <div class="form-group">
+                <label for="{{ prefix }}GUEST_COOLDOWN_SECONDS" style="font-weight:600">VIP Guest Alert Cooldown (Seconds)</label>
+                <input type="number" min="1" max="3600" id="{{ prefix }}GUEST_COOLDOWN_SECONDS" name="{{ prefix }}GUEST_COOLDOWN_SECONDS" class="form-control"
+                       value="{{ settings.get(prefix ~ 'GUEST_COOLDOWN_SECONDS', settings.get('GUEST_COOLDOWN_SECONDS', '60')) }}" required>
+                <small style="color:var(--text-muted);display:block;margin-top:4px">
+                    <strong>Chime interval:</strong> Default <code>60</code> seconds. Prevents repeated sound chimes.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ prefix }}FRAME_SAMPLE_INTERVAL" style="font-weight:600">Frame Sample Interval (Frames)</label>
+                <input type="number" min="1" max="100" id="{{ prefix }}FRAME_SAMPLE_INTERVAL" name="{{ prefix }}FRAME_SAMPLE_INTERVAL" class="form-control"
+                       value="{{ settings.get(prefix ~ 'FRAME_SAMPLE_INTERVAL', settings.get('FRAME_SAMPLE_INTERVAL', '3')) }}" required>
+                <small style="color:var(--text-muted);display:block;margin-top:4px">
+                    <strong>Speed vs CPU:</strong> Default <code>3</code>. Real-time fast detection.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ prefix }}UNKNOWN_DET_SCORE" style="font-weight:600">Face Clarity / Detection Quality (0.20 - 0.99)</label>
+                <input type="number" step="0.01" min="0.20" max="0.99" id="{{ prefix }}UNKNOWN_DET_SCORE" name="{{ prefix }}UNKNOWN_DET_SCORE" class="form-control"
+                       value="{{ settings.get(prefix ~ 'UNKNOWN_DET_SCORE', settings.get('UNKNOWN_DET_SCORE', '0.35')) }}" required>
+                <small style="color:var(--text-muted);display:block;margin-top:4px">
+                    <strong>Face confidence:</strong> Default <code>0.35</code>. Catches faces looking at laptops or far away.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ prefix }}MIN_FACE_SIZE" style="font-weight:600">Minimum Face Size / Distance (Pixels: 20 - 150px)</label>
+                <input type="number" min="20" max="150" id="{{ prefix }}MIN_FACE_SIZE" name="{{ prefix }}MIN_FACE_SIZE" class="form-control"
+                       value="{{ settings.get(prefix ~ 'MIN_FACE_SIZE', settings.get('MIN_FACE_SIZE', '20')) }}" required>
+                <small style="color:var(--text-muted);display:block;margin-top:4px">
+                    <strong>Distance range:</strong> Default <code>20px</code>. Captures people across whole room (4-8m).
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ prefix }}MIN_FACE_SHARPNESS" style="font-weight:600">Minimum Face Sharpness / Anti-Blur (Score: 10 - 200)</label>
+                <input type="number" min="10" max="200" id="{{ prefix }}MIN_FACE_SHARPNESS" name="{{ prefix }}MIN_FACE_SHARPNESS" class="form-control"
+                       value="{{ settings.get(prefix ~ 'MIN_FACE_SHARPNESS', settings.get('MIN_FACE_SHARPNESS', '15.0')) }}" required>
+                <small style="color:var(--text-muted);display:block;margin-top:4px">
+                    <strong>Motion anti-blur:</strong> Default <code>15.0</code>. Avoids skipping fast movement.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ prefix }}UNKNOWN_COOLDOWN_SECONDS" style="font-weight:600">Unknown Face Capture Cooldown (Seconds)</label>
+                <input type="number" min="1" max="7200" id="{{ prefix }}UNKNOWN_COOLDOWN_SECONDS" name="{{ prefix }}UNKNOWN_COOLDOWN_SECONDS" class="form-control"
+                       value="{{ settings.get(prefix ~ 'UNKNOWN_COOLDOWN_SECONDS', settings.get('UNKNOWN_COOLDOWN_SECONDS', '15')) }}" required>
+                <small style="color:var(--text-muted);display:block;margin-top:4px">
+                    <strong>Visitor throttle:</strong> Default <code>5</code> minutes. Throttles unverified visitor photos.
+                </small>
+            </div>
+        </div>
+
+        <!-- Comprehensive AI Parameters Reference & Tuning Guide -->
+        <div style="margin-top:28px;padding:20px 24px;background:rgba(99,102,241,0.04);border:1px solid rgba(99,102,241,0.22);border-radius:14px">
+            <div style="display:flex;align-items:center;gap:10px;font-weight:800;color:var(--primary);font-size:1.02rem;margin-bottom:14px">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:22px;height:22px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                AI Parameters Detailed Guide & Parameter Roles
+            </div>
+            
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:16px;font-size:.84rem;color:var(--text-secondary);line-height:1.55">
+                <div style="background:var(--bg-card);padding:14px 16px;border-radius:10px;border:1px solid var(--border)">
+                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px">01. Similarity Threshold (0.10 - 0.99)</div>
+                    <div><strong>Purpose:</strong> Controls how strictly the face must match the registered profile.</div>
+                    <div>• <code>0.30 – 0.35</code>: Highly recommended for ceiling cameras, tilted heads & distance.</div>
+                    <div>• <code>0.50 – 0.65</code>: Strict frontal matching with high direct illumination.</div>
+                </div>
+
+                <div style="background:var(--bg-card);padding:14px 16px;border-radius:10px;border:1px solid var(--border)">
+                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px">02. Cooldown Period (Seconds)</div>
+                    <div><strong>Purpose:</strong> Blocks duplicate attendance records and photo flooding for the same person.</div>
+                    <div>• <code>10s – 30s</code>: Ideal during testing/setup so you can test quickly.</div>
+                    <div>• <code>300s (5 min)</code>: Standard production setting for company entry/exit doors.</div>
+                </div>
+
+                <div style="background:var(--bg-card);padding:14px 16px;border-radius:10px;border:1px solid var(--border)">
+                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px">03. Frame Sample Interval (Frames)</div>
+                    <div><strong>Purpose:</strong> Evaluates 1 frame out of every N camera frames.</div>
+                    <div>• <code>1 – 3</code>: Instantaneous recognition — catches fast-walking people in hall.</div>
+                    <div>• <code>10 – 25</code>: Reduces CPU/GPU load on lower-spec hardware.</div>
+                </div>
+
+                <div style="background:var(--bg-card);padding:14px 16px;border-radius:10px;border:1px solid var(--border)">
+                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px">04. Face Clarity / Detection Quality (0.20 - 0.99)</div>
+                    <div><strong>Purpose:</strong> Minimum AI detector confidence that a shape is a human face.</div>
+                    <div>• <code>0.30 – 0.40</code>: Catches people looking down at laptops, sideways, or in dim light.</div>
+                    <div>• <code>0.60 – 0.70</code>: Rejects background furniture, shirts, and non-face objects.</div>
+                </div>
+
+                <div style="background:var(--bg-card);padding:14px 16px;border-radius:10px;border:1px solid var(--border)">
+                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px">05. Minimum Face Size (20 - 150 Pixels)</div>
+                    <div><strong>Purpose:</strong> Ignores faces smaller than N pixels in the camera view.</div>
+                    <div>• <code>20px – 25px</code>: Detects people sitting far across large rooms (4–8m away).</div>
+                    <div>• <code>50px – 80px</code>: Only logs people walking up close directly in front of the lens.</div>
+                </div>
+
+                <div style="background:var(--bg-card);padding:14px 16px;border-radius:10px;border:1px solid var(--border)">
+                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px">06. Face Sharpness / Anti-Blur (10 - 200)</div>
+                    <div><strong>Purpose:</strong> Laplacian variance edge clarity score to prevent motion blur.</div>
+                    <div>• <code>15.0</code>: Captures natural walking speed without dropping logs.</div>
+                    <div>• <code>40.0+</code>: Requires the subject to pause or move slowly for HD gallery photos.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save & Terminal Action Buttons -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;flex-wrap:wrap;gap:12px">
+        <a href="/terminal" class="btn btn-secondary" target="_blank" style="padding:11px 20px;font-size:.92rem;font-weight:600;display:inline-flex;align-items:center;gap:8px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:17px;height:17px"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            Open Live AI Terminal
+        </a>
+
+        <button type="submit" class="btn btn-primary" style="padding:12px 28px;font-size:1rem;font-weight:600">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save Camera & System Settings
+        </button>
+    </div>
+
+</form>
+
+<!-- Storage Maintenance Card (Separate Form) -->
+<div class="card" style="margin-top:28px;border:1px solid rgba(239,68,68,0.25);background:rgba(239,68,68,0.02)">
+    <div class="card-header" style="margin-bottom:12px">
+        <h2 class="card-title" style="color:var(--danger);display:flex;align-items:center;gap:8px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Device Storage & Biometric Image Maintenance
+        </h2>
+    </div>
+    <p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:18px;line-height:1.5">
+        Purges all unreferenced historical photos, test snapshots, and obsolete files from <code>data/snapshots/</code>. Active enrolled employees and registered VIP guest biometric records will remain intact.
+    </p>
+    <form method="POST" action="/settings/cleanup-orphaned-photos" onsubmit="return confirm('Purge unlinked test photos and free up storage on this device? (Active employee & VIP profiles will NOT be touched)')" style="margin:0">
+        <button type="submit" class="btn btn-secondary" style="color:var(--danger);border-color:rgba(239,68,68,0.3);display:flex;align-items:center;gap:8px;font-weight:700">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Purge Unused Test Photos from Disk</span>
+        </button>
+    </form>
+</div>
+<script>
+
+// Super-fast Instant AJAX form submit with zero page flicker
+const settingsForm = document.querySelector('form[action="/settings"]');
+if (settingsForm) {
+    settingsForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const submitBtn = settingsForm.querySelector('button[type="submit"]');
+        const origHtml = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `
+            <svg style="width:18px;height:18px;animation:spin 0.8s linear infinite" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-linecap="round"/></svg>
+            Saving in Real-Time...
+        `;
+        
+        try {
+            const formData = new FormData(settingsForm);
+            const res = await fetch('/settings', {
+                method: 'POST',
+                body: formData
+            });
+            if (res.ok) {
+                // Show instant toast message
+                let toast = document.getElementById('settings-toast');
+                if (!toast) {
+                    toast = document.createElement('div');
+                    toast.id = 'settings-toast';
+                    toast.style = 'position:fixed;bottom:24px;right:24px;background:#10b981;color:#fff;padding:14px 22px;border-radius:12px;font-weight:700;font-size:.92rem;display:flex;align-items:center;gap:10px;box-shadow:0 10px 25px rgba(0,0,0,0.3);z-index:9999;animation:popIn 0.3s ease-out;';
+                    document.body.appendChild(toast);
+                }
+                toast.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width:20px;height:20px"><polyline points="20 6 9 17 4 12"/></svg>
+                    Settings saved & applied live!
+                `;
+                toast.style.display = 'flex';
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
+            }
+        } catch (err) {
+            settingsForm.submit();
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origHtml;
+        }
+    });
+}
+</script>
+<style>
+@keyframes spin { 100% { transform: rotate(360deg); } }
+@keyframes popIn { 0% { opacity:0; transform: translateY(12px) scale(0.95); } 100% { opacity:1; transform: translateY(0) scale(1); } }
+</style>
+{% endblock %}

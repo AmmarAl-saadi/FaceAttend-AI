@@ -1,0 +1,3 @@
+"""
+FaceAttend Edge Agent Package
+"""

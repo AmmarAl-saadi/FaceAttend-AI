@@ -1,0 +1,41 @@
+# ==============================================================
+# AI Face Recognition Attendance Service — Dev Requirements
+# ==============================================================
+# This file is for LOCAL DEVELOPMENT (CPU inference, SQLite).
+# For production (GPU + MySQL) use requirements.txt instead.
+# ==============================================================
+
+# Face detection & recognition
+insightface==0.7.3
+
+# ONNX Runtime — CPU only for dev (no CUDA toolkit needed)
+# Switch to onnxruntime-gpu for production with RTX 4060
+onnxruntime>=1.17.0
+
+# OpenCV
+opencv-python>=4.9.0
+
+# NumPy < 2 for InsightFace compatibility
+numpy<2
+
+# Environment loader
+python-dotenv>=1.0.0
+
+# Database — SQLAlchemy supports SQLite out-of-the-box (no extra driver needed)
+SQLAlchemy>=2.0.0
+
+# Image processing
+Pillow>=10.0.0
+
+# Cosine similarity
+scipy>=1.11.0
+
+# Logging
+loguru>=0.7.0
+
+# ------------------------------------------------------------------
+# Production-only (not needed for SQLite dev):
+#   PyMySQL>=1.1.0
+#   cryptography>=41.0.0
+#   onnxruntime-gpu>=1.17.0   (replaces onnxruntime above)
+# ------------------------------------------------------------------

@@ -1,0 +1,69 @@
+{
+    "include": [
+        "FaceAttend_Local_Package",
+        "FaceAttend_Hospitality_Master",
+        "recognition_service"
+    ],
+    "exclude": [
+        "**/node_modules",
+        "**/__pycache__",
+        "**/__pyrefly_virtual__/**",
+        "**/inmemory/**",
+        "database_schema"
+    ],
+    "ignore": [
+        "**/__pyrefly_virtual__/**",
+        "**/inmemory/**",
+        "database_schema"
+    ],
+    "executionEnvironments": [
+        {
+            "root": "FaceAttend_Hospitality_Master",
+            "extraPaths": [
+                "FaceAttend_Hospitality_Master",
+                "FaceAttend_Hospitality_Master/app",
+                "FaceAttend_Hospitality_Master/bundled/python-3.11-embed/Lib/site-packages"
+            ]
+        },
+        {
+            "root": "FaceAttend_Local_Package/agent",
+            "extraPaths": [
+                "FaceAttend_Local_Package/agent",
+                "FaceAttend_Local_Package/agent/venv/Lib/site-packages",
+                "FaceAttend_Local_Package/bundled/python-3.11-embed/Lib/site-packages"
+            ]
+        },
+        {
+            "root": "FaceAttend_Local_Package",
+            "extraPaths": [
+                "FaceAttend_Local_Package",
+                "FaceAttend_Local_Package/app",
+                "FaceAttend_Local_Package/agent",
+                "FaceAttend_Local_Package/agent/venv/Lib/site-packages",
+                "FaceAttend_Local_Package/bundled/python-3.11-embed/Lib/site-packages"
+            ]
+        },
+        {
+            "root": "recognition_service",
+            "extraPaths": [
+                "recognition_service",
+                "recognition_service/venv/Lib/site-packages"
+            ]
+        }
+    ],
+    "extraPaths": [
+        "FaceAttend_Hospitality_Master",
+        "FaceAttend_Hospitality_Master/app",
+        "FaceAttend_Hospitality_Master/bundled/python-3.11-embed/Lib/site-packages",
+        "FaceAttend_Local_Package",
+        "FaceAttend_Local_Package/app",
+        "FaceAttend_Local_Package/agent",
+        "FaceAttend_Local_Package/agent/venv/Lib/site-packages",
+        "FaceAttend_Local_Package/bundled/python-3.11-embed/Lib/site-packages",
+        "recognition_service",
+        "recognition_service/venv/Lib/site-packages"
+    ],
+    "pythonVersion": "3.11",
+    "reportMissingImports": "none",
+    "reportMissingModuleSource": "none"
+}

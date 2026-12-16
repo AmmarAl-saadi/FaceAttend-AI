@@ -1,0 +1,22 @@
+# Force Windows line endings for all batch files - CMD requires CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Force LF for code files
+*.js text eol=lf
+*.php text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+
+# Binary files
+*.whl binary
+*.dll binary
+*.exe binary
+*.sqlite binary
+
+# Explicit GitHub Linguist Overrides - Force TypeScript off
+*.ts linguist-detectable=false
+*.tsx linguist-detectable=false

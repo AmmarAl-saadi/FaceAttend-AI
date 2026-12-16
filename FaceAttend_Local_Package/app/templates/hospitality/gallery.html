@@ -1,0 +1,358 @@
+{% extends "layouts/app.html" %}
+{% block title %}Reception VIP Gallery{% endblock %}
+{% block page_title %}Reception VIP Snapshots Gallery{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:28px;padding:20px 24px;border-radius:18px;box-shadow:var(--shadow-card)">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+        <div style="display:flex;align-items:center;gap:14px">
+            <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg, #f59e0b, #d97706);display:flex;align-items:center;justify-content:center;color:#fff">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px;height:24px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </div>
+            <div>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-primary);margin-bottom:2px">VIP Arrivals Gallery</h3>
+                </div>
+                <p style="font-size:.82rem;color:var(--text-muted)">Total Captured VIP Visits: <strong id="galleryCount" style="color:#f59e0b">{{ total_count }}</strong> photos</p>
+            </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px">
+            <form method="POST" action="/hospitality/gallery/clear-all" onsubmit="return confirm('Are you sure you want to delete ALL VIP snapshot photos from your device?')">
+                <button type="submit" class="btn btn-secondary btn-sm" style="color:#ef4444;border-color:rgba(239,68,68,0.3);padding:8px 14px">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;margin-right:6px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    Clear All Photos
+                </button>
+            </form>
+            <a href="/hospitality/live" class="btn btn-secondary btn-sm" style="padding:8px 16px;font-weight:700">
+                ← Back to VIP Monitor
+            </a>
+        </div>
+    </div>
+</div>
+
+<div id="galleryGrid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:24px">
+    {% for visit in visits %}
+    <div class="card gallery-card" id="card-visit-{{ visit.id }}" style="padding:16px;border-radius:18px;display:flex;flex-direction:column;transition:all var(--transition);box-shadow:var(--shadow-card);border:1px solid var(--border);position:relative">
+        {% set v_name = visit.guest.full_name if visit.guest else 'VIP Guest' %}
+        <div class="hosp-photo-thumb" data-snap-src="/{{ visit.snapshot_path }}" data-snap-name="{{ v_name }}" style="width:100%;height:210px;border-radius:14px;overflow:hidden;background:#f8fafc;border:1px solid var(--border);position:relative;margin-bottom:14px;cursor:pointer">
+            <img src="/{{ visit.snapshot_path }}" style="width:100%;height:100%;object-fit:cover" alt="snap" loading="lazy">
+            <div style="position:absolute;top:10px;right:10px;display:flex;gap:6px;align-items:center">
+                <span class="badge" style="background:#0b549722;color:#0b5497;border:1px solid #0b549755;font-size:.75rem;padding:4px 12px;border-radius:99px;font-weight:800">
+                    {{ visit.guest.vip_label() if (visit.guest and visit.guest.vip_label) else 'VIP Guest' }}
+                </span>
+                <button type="button" class="btn-del-visit-photo" data-visit-id="{{ visit.id }}" title="Delete photo from device" style="width:28px;height:28px;border-radius:50%;background:rgba(239,68,68,0.9);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.5)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+            </div>
+            <div style="position:absolute;bottom:10px;left:10px;background:rgba(0, 0, 0, 0.75);color:#fff;font-size:.7rem;padding:3px 8px;border-radius:6px">
+                Click to Expand
+            </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+            <div style="font-weight:800;font-size:1.05rem;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                {{ visit.guest.full_name if visit.guest else 'VIP Guest' }}
+            </div>
+            <span style="font-size:.78rem;color:var(--success);font-weight:700">Match {{ "%.0f"|format((visit.confidence_score or 1.0) * 100) }}%</span>
+        </div>
+
+        {% if visit.guest and visit.guest.linked_guests %}
+        <div style="font-size:.78rem;color:#0b5497;margin-bottom:6px">
+            <strong>Party:</strong> {{ visit.guest.linked_guests }}
+        </div>
+        {% endif %}
+
+        <div style="font-size:.78rem;color:var(--text-muted);display:flex;justify-content:space-between;margin-top:auto">
+            <span>Table: <strong style="color:var(--text-primary)">{{ (visit.guest.preferred_table if visit.guest else None) or 'Main Lounge' }}</strong></span>
+            <span>{% if visit.visited_at %}{% if visit.visited_at.strftime is defined %}{{ visit.visited_at.strftime('%b %d — %I:%M:%S %p') }}{% else %}{{ visit.visited_at }}{% endif %}{% endif %}</span>
+        </div>
+    </div>
+    {% else %}
+    <div id="galleryEmptyPlaceholder" class="card" style="grid-column:1/-1;text-align:center;padding:64px 24px;color:var(--text-muted);border-radius:18px">
+        <h4 style="font-size:1.05rem;font-weight:800;color:var(--text-primary);margin-bottom:6px">No VIP Snapshots Available</h4>
+        <p style="font-size:.85rem;color:var(--text-muted)">Verified VIP arrival photos from the camera stream will automatically appear here.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ── Modern Responsive Pagination Bar ── -->
+<div class="card" style="margin-top:28px;padding:16px 24px;border-radius:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;box-shadow:var(--shadow-card)">
+    <div style="font-size:.85rem;color:var(--text-muted);display:flex;align-items:center;gap:12px">
+        <span>Showing <strong style="color:var(--text-primary)">{{ visits|length }}</strong> of <strong style="color:var(--text-primary)">{{ total_count }}</strong> total photos</span>
+        <span style="opacity:0.4">|</span>
+        <span>Page <strong style="color:#f59e0b">{{ page }}</strong> of <strong style="color:var(--text-primary)">{{ total_pages }}</strong></span>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px">
+        <div style="display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text-muted)">
+            <span>Per page:</span>
+            <select onchange="location.href='/hospitality/gallery?page=1&per_page=' + this.value" style="background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);padding:5px 8px;border-radius:8px;font-weight:600;cursor:pointer">
+                <option value="8" {% if per_page == 8 %}selected{% endif %}>8</option>
+                <option value="12" {% if per_page == 12 %}selected{% endif %}>12</option>
+                <option value="24" {% if per_page == 24 %}selected{% endif %}>24</option>
+                <option value="48" {% if per_page == 48 %}selected{% endif %}>48</option>
+            </select>
+        </div>
+
+        <div style="display:flex;gap:6px">
+            {% if page > 1 %}
+            <a href="/hospitality/gallery?page=1&per_page={{ per_page }}" class="btn btn-secondary btn-sm" style="padding:6px 12px;font-weight:700" title="First Page">« First</a>
+            <a href="/hospitality/gallery?page={{ page - 1 }}&per_page={{ per_page }}" class="btn btn-secondary btn-sm" style="padding:6px 14px;font-weight:700">‹ Prev</a>
+            {% else %}
+            <button class="btn btn-secondary btn-sm" style="padding:6px 12px;opacity:0.4;cursor:not-allowed" disabled>« First</button>
+            <button class="btn btn-secondary btn-sm" style="padding:6px 14px;opacity:0.4;cursor:not-allowed" disabled>‹ Prev</button>
+            {% endif %}
+
+            <span style="padding:6px 14px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border-radius:8px;font-weight:800;font-size:.85rem;box-shadow:0 2px 8px rgba(245,158,11,0.3)">{{ page }}</span>
+
+            {% if page < total_pages %}
+            <a href="/hospitality/gallery?page={{ page + 1 }}&per_page={{ per_page }}" class="btn btn-secondary btn-sm" style="padding:6px 14px;font-weight:700">Next ›</a>
+            <a href="/hospitality/gallery?page={{ total_pages }}&per_page={{ per_page }}" class="btn btn-secondary btn-sm" style="padding:6px 12px;font-weight:700" title="Last Page">Last »</a>
+            {% else %}
+            <button class="btn btn-secondary btn-sm" style="padding:6px 14px;opacity:0.4;cursor:not-allowed" disabled>Next ›</button>
+            <button class="btn btn-secondary btn-sm" style="padding:6px 12px;opacity:0.4;cursor:not-allowed" disabled>Last »</button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal Fullscreen Lightbox Preview -->
+<div id="photoModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:9999;align-items:center;justify-content:center;flex-direction:column;padding:24px" onclick="closePhotoModal()">
+    <div style="position:relative;max-width:92vw;max-height:85vh;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.15);box-shadow:0 25px 50px -12px rgba(0,0,0,0.8)" onclick="event.stopPropagation()">
+        <button onclick="closePhotoModal()" style="position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;background:#ef4444;color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem;box-shadow:0 4px 12px rgba(239,68,68,0.5);z-index:10">✕</button>
+        <img id="modalImg" src="" style="width:100%;height:auto;max-height:75vh;display:block;object-fit:contain" alt="preview">
+        <div id="modalCaption" style="padding:14px 20px;background:#13151b;color:#f8fafc;font-size:.9rem;font-weight:700;text-align:center;border-top:1px solid rgba(255,255,255,0.08)"></div>
+    </div>
+</div>
+
+<script>
+function openPhotoModal(src, caption) {
+    document.getElementById('modalImg').src = src;
+    document.getElementById('modalCaption').innerText = caption;
+    document.getElementById('photoModal').style.display = 'flex';
+}
+
+function closePhotoModal() {
+    document.getElementById('photoModal').style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.hosp-photo-thumb').forEach(el => {
+        el.addEventListener('click', () => {
+            const src = el.getAttribute('data-snap-src');
+            const name = el.getAttribute('data-snap-name');
+            if (src) openPhotoModal(src, name || 'VIP Guest');
+        });
+    });
+
+    document.querySelectorAll('.btn-del-visit-photo').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const visitId = btn.getAttribute('data-visit-id');
+            if (!visitId) return;
+            if (!confirm("Permanently delete this photo from your device storage?")) return;
+            try {
+                const res = await fetch(`/hospitality/gallery/${visitId}/delete`, { method: 'POST' });
+                if (res.ok) {
+                    const card = document.getElementById(`card-visit-${visitId}`);
+                    if (card) {
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(0.9)';
+                        setTimeout(() => {
+                            card.remove();
+                            const remaining = document.querySelectorAll('.gallery-card').length;
+                            const counter = document.getElementById('galleryCount');
+                            if (counter) counter.innerText = remaining;
+                        }, 250);
+                    }
+                }
+            } catch (err) {
+                console.error("Delete error:", err);
+            }
+        });
+    });
+});
+
+let maxKnownVisitId = 0;
+document.querySelectorAll('.gallery-card').forEach(el => {
+    const vid = parseInt(el.id.replace('card-visit-', ''));
+    if (vid) maxKnownVisitId = Math.max(maxKnownVisitId, vid);
+});
+
+let isPollingHospGallery = false;
+async function pollLiveHospGallery() {
+    if (document.hidden) {
+        setTimeout(pollLiveHospGallery, 6000);
+        return;
+    }
+    if (isPollingHospGallery) return;
+    isPollingHospGallery = true;
+    try {
+        const url = maxKnownVisitId > 0
+            ? `/api/hospitality/gallery/stream?since_id=${maxKnownVisitId}&t=${Date.now()}`
+            : `/api/hospitality/gallery/stream?t=${Date.now()}`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const visits = await res.json();
+        if (!Array.isArray(visits)) return;
+
+        const newVisits = visits.filter(v => v.id > maxKnownVisitId).sort((a, b) => a.id - b.id);
+        if (newVisits.length === 0) return;
+
+        const grid = document.getElementById('galleryGrid');
+        const emptyPl = document.getElementById('galleryEmptyPlaceholder');
+        if (emptyPl) emptyPl.remove();
+
+        for (const v of newVisits) {
+            maxKnownVisitId = Math.max(maxKnownVisitId, v.id);
+            const card = document.createElement('div');
+            card.className = 'card gallery-card';
+            card.id = `card-visit-${v.id}`;
+            card.style = 'padding:16px;border-radius:18px;display:flex;flex-direction:column;transition:all var(--transition);box-shadow:var(--shadow-card);border:1px solid var(--border);position:relative;animation:slideIn 0.35s ease-out;';
+            const cleanPath = v.snapshot_path.startsWith('/') ? v.snapshot_path.slice(1) : v.snapshot_path;
+            const snapUrl = `/${cleanPath}`;
+            card.innerHTML = `
+                <div class="hosp-photo-thumb" onclick="openPhotoModal('${snapUrl}', '${v.full_name}')" style="width:100%;height:210px;border-radius:14px;overflow:hidden;background:#f8fafc;border:1px solid var(--border);position:relative;margin-bottom:14px;cursor:pointer">
+                    <img src="${snapUrl}" style="width:100%;height:100%;object-fit:cover" alt="snap" onerror="if(!this.dataset.retried){this.dataset.retried=1;const s=this;setTimeout(()=>{s.src=s.src.split('?')[0]+'?r=1'},100);}">
+                    <div style="position:absolute;top:10px;right:10px;display:flex;gap:6px;align-items:center">
+                        <span class="badge" style="background:#0b549722;color:#0b5497;border:1px solid #0b549755;font-size:.75rem;padding:4px 12px;border-radius:99px;font-weight:800">
+                            ${v.vip_label || 'VIP Guest'}
+                        </span>
+                        <button type="button" class="btn-del-visit-photo" onclick="event.stopPropagation(); deleteVisitPhoto(${v.id})" title="Delete photo" style="width:28px;height:28px;border-radius:50%;background:rgba(239,68,68,0.9);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.5)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+                    <div style="position:absolute;bottom:10px;left:10px;background:rgba(0, 0, 0, 0.75);color:#fff;font-size:.7rem;padding:3px 8px;border-radius:6px">
+                        Click to Expand
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+                    <div style="font-weight:800;font-size:1.05rem;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v.full_name}</div>
+                    <span style="font-size:.78rem;color:var(--success);font-weight:700">Match ${v.confidence_score}%</span>
+                </div>
+                ${v.linked_guests ? `<div style="font-size:.78rem;color:#0b5497;margin-bottom:6px"><strong>Party:</strong> ${v.linked_guests}</div>` : ''}
+                <div style="font-size:.78rem;color:var(--text-muted);display:flex;justify-content:space-between;margin-top:auto">
+                    <span>Table: <strong style="color:var(--text-primary)">${v.preferred_table || 'Main Lounge'}</strong></span>
+                    <span>${v.visited_at}</span>
+                </div>
+            `;
+            if (grid) grid.insertAdjacentElement('afterbegin', card);
+        }
+
+        const counter = document.getElementById('galleryCount');
+        if (counter) {
+            const currentTotal = parseInt(counter.innerText, 10) || 0;
+            counter.innerText = currentTotal + newVisits.length;
+        }
+    } catch (e) {
+    } finally {
+        isPollingHospGallery = false;
+        const isSseConnected = (hospGallerySSE && hospGallerySSE.readyState === EventSource.OPEN);
+        const nextDelay = isSseConnected ? 500 : 400;
+        setTimeout(pollLiveHospGallery, nextDelay);
+    }
+}
+
+async function deleteVisitPhoto(visitId) {
+    if (!confirm("Permanently delete this photo from your device storage?")) return;
+    try {
+        const res = await fetch(`/hospitality/gallery/${visitId}/delete`, { method: 'POST' });
+        if (res.ok) {
+            const card = document.getElementById(`card-visit-${visitId}`);
+            if (card) {
+                card.style.opacity = '0';
+                card.style.transform = 'scale(0.9)';
+                setTimeout(() => {
+                    card.remove();
+                    const counter = document.getElementById('galleryCount');
+                    if (counter) counter.innerText = document.querySelectorAll('.gallery-card').length;
+                }, 250);
+            }
+        }
+    } catch(e) {}
+}
+
+// ── Zero-Latency SSE for Instant VIP Arrival Updates (<5ms) ──
+let hospGallerySSE = null;
+function initHospGallerySSE() {
+    try {
+        if (hospGallerySSE) hospGallerySSE.close();
+        hospGallerySSE = new EventSource('/api/live-events-stream');
+        hospGallerySSE.addEventListener('vip_arrival', function(e) {
+            try {
+                const v = JSON.parse(e.data);
+                if (v && v.id) {
+                    if (v.id <= maxKnownVisitId) return;
+                    maxKnownVisitId = Math.max(maxKnownVisitId, v.id);
+
+                    const grid = document.getElementById('galleryGrid');
+                    const emptyPl = document.getElementById('galleryEmptyPlaceholder');
+                    if (emptyPl) emptyPl.remove();
+
+                    const card = document.createElement('div');
+                    card.className = 'card gallery-card';
+                    card.id = `card-visit-${v.id}`;
+                    card.style = 'padding:16px;border-radius:18px;display:flex;flex-direction:column;transition:all var(--transition);box-shadow:var(--shadow-card);border:1px solid var(--border);position:relative;animation:slideIn 0.35s ease-out;';
+                    const cleanPath = v.snapshot_path ? (v.snapshot_path.startsWith('/') ? v.snapshot_path.slice(1) : v.snapshot_path) : '';
+                    const snapUrl = cleanPath ? `/${cleanPath}` : '/static/avatar-placeholder.png';
+                    card.innerHTML = `
+                        <div class="hosp-photo-thumb" onclick="openPhotoModal('${snapUrl}', '${v.full_name}')" style="width:100%;height:210px;border-radius:14px;overflow:hidden;background:#f8fafc;border:1px solid var(--border);position:relative;margin-bottom:14px;cursor:pointer">
+                            <img src="${snapUrl}" style="width:100%;height:100%;object-fit:cover" alt="snap" onerror="if(!this.dataset.retried){this.dataset.retried=1;const s=this;setTimeout(()=>{s.src=s.src.split('?')[0]+'?r=1'},100);}">
+                            <div style="position:absolute;top:10px;right:10px;display:flex;gap:6px;align-items:center">
+                                <span class="badge" style="background:#0b549722;color:#0b5497;border:1px solid #0b549755;font-size:.75rem;padding:4px 12px;border-radius:99px;font-weight:800">
+                                    ${v.vip_label || 'VIP Guest'}
+                                </span>
+                                <button type="button" class="btn-del-visit-photo" onclick="event.stopPropagation(); deleteVisitPhoto(${v.id})" title="Delete photo" style="width:28px;height:28px;border-radius:50%;background:rgba(239,68,68,0.9);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.5)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </div>
+                            <div style="position:absolute;bottom:10px;left:10px;background:rgba(0, 0, 0, 0.75);color:#fff;font-size:.7rem;padding:3px 8px;border-radius:6px">
+                                Click to Expand
+                            </div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+                            <div style="font-weight:800;font-size:1.05rem;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v.full_name}</div>
+                            <span style="font-size:.78rem;color:var(--success);font-weight:700">Match ${Math.round((v.confidence || 0.95) * 100)}%</span>
+                        </div>
+                        ${v.linked_guests ? `<div style="font-size:.78rem;color:#0b5497;margin-bottom:6px"><strong>Party:</strong> ${v.linked_guests}</div>` : ''}
+                        <div style="font-size:.78rem;color:var(--text-muted);display:flex;justify-content:space-between;margin-top:auto">
+                            <span>Table: <strong style="color:var(--text-primary)">${v.preferred_table || 'Main Lounge'}</strong></span>
+                            <span>${v.visited_at || 'Just now'}</span>
+                        </div>
+                    `;
+                    if (grid) grid.insertAdjacentElement('afterbegin', card);
+                    const counter = document.getElementById('galleryCount');
+                    if (counter) {
+                        const currentTotal = parseInt(counter.innerText, 10) || 0;
+                        counter.innerText = currentTotal + 1;
+                    }
+                }
+            } catch(err) {}
+        });
+        hospGallerySSE.onerror = function() {
+            if (hospGallerySSE && hospGallerySSE.readyState === EventSource.CLOSED) {
+                setTimeout(initHospGallerySSE, 2000);
+            }
+        };
+    } catch(e) {}
+}
+
+initHospGallerySSE();
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !isPollingHospGallery) {
+        pollLiveHospGallery();
+    }
+});
+
+pollLiveHospGallery();
+</script>
+
+<style>
+@keyframes slideIn {
+    0% { opacity: 0; transform: translateY(-16px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+</style>
+{% endblock %}

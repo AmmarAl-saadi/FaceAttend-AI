@@ -1,0 +1,221 @@
+{% extends "layouts/app.html" %}
+{% block title %}Team & Staff Accounts — FaceAttend Hospitality{% endblock %}
+{% block page_title %}Staff Accounts & Reception Management{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+    <div>
+        <h2 style="font-size:1.25rem;font-weight:800;color:var(--text-primary);letter-spacing:-0.02em">Authorized Team & Receptionists</h2>
+        <p style="font-size:0.85rem;color:var(--text-secondary);margin-top:2px">Manage administrators and front-desk reception kiosk access credentials</p>
+    </div>
+    <div style="display:flex;gap:10px">
+        <button onclick="openNewUserModal('reception')" class="btn btn-secondary" style="display:flex;align-items:center;gap:8px;font-weight:700;border:1px solid rgba(217,119,6,0.4);color:#d97706;background:rgba(217,119,6,0.08)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            + Add Receptionist
+        </button>
+        <button onclick="openNewUserModal('admin')" class="btn btn-primary" style="display:flex;align-items:center;gap:8px;font-weight:700">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            + Add Administrator
+        </button>
+    </div>
+</div>
+
+{% if flash_message %}
+<div style="background:rgba(16, 185, 129, 0.15);border:1px solid var(--success);color:var(--success);padding:12px 16px;border-radius:12px;margin-bottom:20px;font-weight:600;font-size:0.9rem">
+    {{ flash_message }}
+</div>
+{% endif %}
+
+<div class="card" style="border-radius:18px;overflow:hidden;border:1px solid var(--border)">
+    <div class="table-responsive">
+        <table class="table" style="width:100%;border-collapse:collapse">
+            <thead>
+                <tr style="border-bottom:1px solid var(--border);background:rgba(0,0,0,0.02)">
+                    <th style="padding:14px 18px;text-align:left;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary)">Staff Name</th>
+                    <th style="padding:14px 18px;text-align:left;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary)">Login / Email</th>
+                    <th style="padding:14px 18px;text-align:left;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary)">Role & Privileges</th>
+                    <th style="padding:14px 18px;text-align:left;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary)">Tablet PIN</th>
+                    <th style="padding:14px 18px;text-align:left;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary)">Created</th>
+                    <th style="padding:14px 18px;text-align:right;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary)">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr style="border-bottom:1px solid var(--border)">
+                    <td style="padding:14px 18px">
+                        <div style="font-weight:750;color:var(--text-primary);font-size:0.92rem">{{ u.name }}</div>
+                    </td>
+                    <td style="padding:14px 18px">
+                        <code style="background:rgba(0,0,0,0.04);padding:3px 8px;border-radius:6px;font-size:0.85rem;color:var(--text-primary)">{{ u.email }}</code>
+                    </td>
+                    <td style="padding:14px 18px">
+                        {% if u.is_admin() %}
+                        <span class="badge" style="background:rgba(11,84,151,0.12);color:#0b5497;font-weight:800;border:1px solid rgba(11,84,151,0.3);padding:4px 10px;border-radius:999px;font-size:0.78rem">
+                            Master Administrator
+                        </span>
+                        {% elif u.is_reception() %}
+                        <span class="badge" style="background:rgba(217,119,6,0.15);color:#d97706;font-weight:800;border:1px solid rgba(217,119,6,0.3);padding:4px 10px;border-radius:999px;font-size:0.78rem">
+                            Front-Desk Reception
+                        </span>
+                        {% else %}
+                        <span class="badge" style="background:rgba(100,116,139,0.12);color:#64748b;font-weight:700;padding:4px 10px;border-radius:999px;font-size:0.78rem">
+                            {{ (u.role or 'Staff')|capitalize }}
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:14px 18px">
+                        {% if u.pin_code %}
+                        <span style="font-family:monospace;letter-spacing:0.15em;font-weight:700;color:var(--text-primary);background:rgba(0,0,0,0.03);padding:2px 6px;border-radius:4px">••••</span>
+                        {% else %}
+                        <span style="color:var(--text-muted);font-size:0.8rem">—</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:14px 18px;font-size:0.84rem;color:var(--text-secondary)">
+                        {{ u.created_at.strftime('%b %d, %Y') if u.created_at else 'Active' }}
+                    </td>
+                    <td style="padding:14px 18px;text-align:right">
+                        <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px">
+                            <button type="button" 
+                                    data-user-id="{{ u.id }}"
+                                    data-user-name="{{ u.name }}"
+                                    data-user-email="{{ u.email }}"
+                                    data-user-role="{{ u.role }}"
+                                    data-user-pin="{{ u.pin_code or '' }}"
+                                    onclick="openEditUserFromBtn(this)" 
+                                    class="btn btn-secondary btn-sm" 
+                                    style="font-size:0.8rem;padding:5px 10px">
+                                Edit / Reset
+                            </button>
+                            {% if u.id != user.id %}
+                            <form method="POST" action="/users/{{ u.id }}/delete" onsubmit="return confirm('Are you sure you want to permanently delete this user account?')" style="display:inline">
+                                <button type="submit" class="btn btn-danger btn-sm" style="font-size:0.8rem;padding:5px 10px;background:#ef4444;color:#fff;border:none;border-radius:8px;cursor:pointer">
+                                    Delete
+                                </button>
+                            </form>
+                            {% else %}
+                            <span style="font-size:0.75rem;color:var(--text-muted);padding:4px 8px">Active Session</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Create User -->
+<div id="newUserModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);z-index:9999;align-items:center;justify-content:center;padding:16px">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:20px;width:100%;max-width:480px;padding:28px;box-shadow:var(--shadow)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+            <h3 id="modalTitle" style="font-size:1.2rem;font-weight:800;color:var(--text-primary)">Provision New Account</h3>
+            <button type="button" onclick="document.getElementById('newUserModal').style.display='none'" style="background:none;border:none;color:var(--text-muted);font-size:1.3rem;cursor:pointer">&times;</button>
+        </div>
+        <form method="POST" action="/users">
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Staff Full Name *</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g. Sarah Jenkins" required style="width:100%;box-sizing:border-box">
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Login Email or Username *</label>
+                <input type="text" name="email" class="form-control" placeholder="reception@venue.com or frontdesk" required style="width:100%;box-sizing:border-box">
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Password *</label>
+                <input type="password" name="password" minlength="6" class="form-control" placeholder="Min. 6 characters" required style="width:100%;box-sizing:border-box">
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Account Role *</label>
+                <select id="userRoleSelect" name="role" class="form-control" style="width:100%;box-sizing:border-box" onchange="togglePinField(this.value)">
+                    <option value="reception">Front-Desk Receptionist (Kiosk Only)</option>
+                    <option value="admin">Administrator (Full Access)</option>
+                </select>
+            </div>
+            <div class="form-group" id="pinFieldGroup" style="margin-bottom:20px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Quick 4-Digit Tablet PIN (Optional)</label>
+                <input type="text" name="pin_code" maxlength="6" class="form-control" placeholder="1234" style="width:100%;box-sizing:border-box;letter-spacing:0.2em;font-weight:700">
+                <span style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;display:block">For fast front-desk tablet shift unlock.</span>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:10px;border-top:1px solid var(--border)">
+                <button type="button" onclick="document.getElementById('newUserModal').style.display='none'" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Account</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Edit User -->
+<div id="editUserModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);z-index:9999;align-items:center;justify-content:center;padding:16px">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:20px;width:100%;max-width:480px;padding:28px;box-shadow:var(--shadow)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+            <h3 style="font-size:1.2rem;font-weight:800;color:var(--text-primary)">Edit Staff Account</h3>
+            <button type="button" onclick="document.getElementById('editUserModal').style.display='none'" style="background:none;border:none;color:var(--text-muted);font-size:1.3rem;cursor:pointer">&times;</button>
+        </div>
+        <form id="editUserForm" method="POST" action="">
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Staff Full Name *</label>
+                <input type="text" id="edit_name" name="name" class="form-control" required style="width:100%;box-sizing:border-box">
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Login Email or Username *</label>
+                <input type="text" id="edit_email" name="email" class="form-control" required style="width:100%;box-sizing:border-box">
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Reset Password (leave blank to keep current)</label>
+                <input type="password" name="new_password" minlength="6" class="form-control" placeholder="Enter new password" style="width:100%;box-sizing:border-box">
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Account Role *</label>
+                <select id="edit_role" name="role" class="form-control" style="width:100%;box-sizing:border-box">
+                    <option value="reception">Front-Desk Receptionist (Kiosk Only)</option>
+                    <option value="admin">Administrator (Full Access)</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:20px">
+                <label class="form-label" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">Quick 4-Digit Tablet PIN</label>
+                <input type="text" id="edit_pin" name="pin_code" maxlength="6" class="form-control" placeholder="1234" style="width:100%;box-sizing:border-box;letter-spacing:0.2em;font-weight:700">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:10px;border-top:1px solid var(--border)">
+                <button type="button" onclick="document.getElementById('editUserModal').style.display='none'" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openNewUserModal(defaultRole) {
+        document.getElementById('newUserModal').style.display = 'flex';
+        const roleSel = document.getElementById('userRoleSelect');
+        if (roleSel && defaultRole) {
+            roleSel.value = defaultRole;
+            togglePinField(defaultRole);
+        }
+    }
+
+    function togglePinField(role) {
+        const pinGrp = document.getElementById('pinFieldGroup');
+        if (pinGrp) {
+            pinGrp.style.display = (role === 'reception') ? 'block' : 'block';
+        }
+    }
+
+    function openEditUserFromBtn(btn) {
+        const id = btn.getAttribute('data-user-id');
+        const name = btn.getAttribute('data-user-name');
+        const email = btn.getAttribute('data-user-email');
+        const role = btn.getAttribute('data-user-role');
+        const pin = btn.getAttribute('data-user-pin');
+        openEditUserModal(id, name, email, role, pin);
+    }
+
+    function openEditUserModal(id, name, email, role, pin) {
+        document.getElementById('edit_name').value = name;
+        document.getElementById('edit_email').value = email;
+        document.getElementById('edit_role').value = (role === 'admin') ? 'admin' : 'reception';
+        document.getElementById('edit_pin').value = pin || '';
+        document.getElementById('editUserForm').action = '/users/' + id + '/edit';
+        document.getElementById('editUserModal').style.display = 'flex';
+    }
+</script>
+{% endblock %}

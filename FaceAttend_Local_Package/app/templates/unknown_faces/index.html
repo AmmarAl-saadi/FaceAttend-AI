@@ -1,0 +1,756 @@
+{% extends "layouts/app.html" %}
+{% block title %}Unknown Faces Gallery{% endblock %}
+{% block page_title %}Unrecognized Face Captures{% endblock %}
+
+{% block content %}
+{% set is_corp = app_mode in ['attendance', 'corporate', 'company'] %}
+{% set is_hosp = app_mode in ['hospitality', 'restaurant', 'hotel'] %}
+{% set is_dual = not is_corp and not is_hosp %}
+
+<div class="card" style="margin-bottom:28px;padding:20px 24px;border-radius:18px;box-shadow:var(--shadow-card)">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+        <div style="display:flex;align-items:center;gap:14px">
+            <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg, var(--orange), #ea580c);display:flex;align-items:center;justify-content:center;color:#fff">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px;height:24px"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            </div>
+            <div>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <h3 style="font-size:1.1rem;font-weight:800;color:var(--text-primary);margin-bottom:2px">CCTV Camera Captures</h3>
+                    <span class="live-indicator" style="font-size:.65rem;padding:3px 10px"><span class="live-dot"></span> LIVE AUTO-STREAM</span>
+                </div>
+                <p style="font-size:.82rem;color:var(--text-muted)">High-Clarity Unrecognized Visitors: <strong id="captureCount" style="color:var(--text-primary)">{{ total_count }}</strong> captures</p>
+            </div>
+        </div>
+
+        <form method="POST" action="/unknown-faces/clear-all" onsubmit="return confirm('Are you sure you want to clear all unrecognized face captures?');">
+            <button type="submit" class="btn btn-secondary btn-sm" style="color:var(--danger);border-color:rgba(239, 68, 68, 0.3);padding:8px 16px;font-weight:700">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;margin-right:6px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Clear All Captures
+            </button>
+        </form>
+    </div>
+</div>
+
+<div id="facesGrid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:24px">
+    {% for face in faces %}
+    <div class="card face-card" data-id="{{ face.id }}" style="padding:16px;border-radius:18px;display:flex;flex-direction:column;transition:all var(--transition);box-shadow:var(--shadow-card)">
+        <!-- Full Scene Photo with Click to Fullscreen -->
+        <div class="unknown-photo-btn" data-snap="/{{ face.snapshot_path }}" data-caption="Camera 01 — {{ face.timestamp.strftime('%Y-%m-%d %I:%M:%S %p') if (face.timestamp and hasattr(face.timestamp, 'strftime')) else face.timestamp }}" style="width:100%;height:210px;border-radius:14px;overflow:hidden;background:#0d0f15;border:1px solid var(--border);position:relative;margin-bottom:14px;cursor:pointer" onclick="openPhotoModal(this.getAttribute('data-snap'), this.getAttribute('data-caption'))">
+            <img src="/{{ face.snapshot_path }}" style="width:100%;height:100%;object-fit:cover" alt="camera scene" loading="lazy">
+            <div style="position:absolute;top:10px;right:10px;display:flex;gap:6px;align-items:center">
+                <span style="background:rgba(15, 23, 42, 0.85);backdrop-filter:blur(8px);color:var(--orange-light);font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:99px;border:1px solid rgba(255, 87, 34, 0.3)">
+                    {{ "%.0f"|format(face.clarity_score * 100) }}% Clarity
+                </span>
+                <button type="button" class="btn-del-photo" data-face-id="{{ face.id }}" onclick="event.stopPropagation(); deleteUnknownPhoto(this.getAttribute('data-face-id'))" title="Delete photo from device" style="width:28px;height:28px;border-radius:50%;background:rgba(239,68,68,0.9);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.5)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+            </div>
+            <div style="position:absolute;bottom:10px;left:10px;background:rgba(0, 0, 0, 0.7);color:#fff;font-size:.7rem;padding:3px 8px;border-radius:6px">
+                Click to Expand
+            </div>
+        </div>
+
+        <div style="font-size:.82rem;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding:0 4px">
+            <span style="font-weight:700;color:var(--text-primary)">{{ face.timestamp.strftime('%b %d, %Y — %I:%M:%S %p') }}</span>
+            <span style="font-size:.72rem;background:var(--bg-input);padding:3px 8px;border-radius:6px;border:1px solid var(--border);font-weight:600">{{ face.camera_id or 'Camera 01' }}</span>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:auto">
+            {% if is_corp or is_dual %}
+            <button type="button" class="btn btn-primary btn-sm btn-enroll-action" data-face-id="{{ face.id }}" data-snap="/{{ face.snapshot_path }}" data-clarity="{{ '%.0f'|format(face.clarity_score * 100) }}" data-type="staff" onclick="triggerEnrollFromButton(this)" style="flex:1;font-size:.85rem;font-weight:800;padding:9px">
+                Enroll Staff
+            </button>
+            {% endif %}
+            {% if is_hosp or is_dual %}
+            <button type="button" class="btn btn-secondary btn-sm btn-enroll-action {{ 'btn-hosp-vip-gradient' if is_hosp else '' }}" data-face-id="{{ face.id }}" data-snap="/{{ face.snapshot_path }}" data-clarity="{{ '%.0f'|format(face.clarity_score * 100) }}" data-type="vip" onclick="triggerEnrollFromButton(this)" style="flex:1;font-size:.85rem;font-weight:800;color:#f59e0b;border-color:rgba(245, 158, 11, 0.35);padding:9px">
+                Add VIP
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div id="emptyPlaceholder" class="card" style="grid-column:1/-1;text-align:center;padding:64px 24px;color:var(--text-muted);border-radius:18px">
+        <div style="width:56px;height:56px;border-radius:50%;background:var(--bg-input);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:var(--text-muted)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:28px;height:28px"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        </div>
+        <h4 style="font-size:1.05rem;font-weight:800;color:var(--text-primary);margin-bottom:6px">No Unrecognized Faces Detected</h4>
+        <p style="font-size:.85rem;color:var(--text-muted)">Whenever an unrecognized person appears before the camera, their snapshot will stream here live.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ── Modern Responsive Pagination Bar ── -->
+<div class="card" style="margin-top:28px;padding:16px 24px;border-radius:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;box-shadow:var(--shadow-card)">
+    <div style="font-size:.85rem;color:var(--text-muted);display:flex;align-items:center;gap:12px">
+        <span>Showing <strong style="color:var(--text-primary)">{{ faces|length }}</strong> of <strong style="color:var(--text-primary)">{{ total_count }}</strong> total captures</span>
+        <span style="opacity:0.4">|</span>
+        <span>Page <strong style="color:var(--orange)">{{ page }}</strong> of <strong style="color:var(--text-primary)">{{ total_pages }}</strong></span>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px">
+        <div style="display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text-muted)">
+            <span>Per page:</span>
+            <select onchange="location.href='/unknown-faces?page=1&per_page=' + this.value" style="background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);padding:5px 8px;border-radius:8px;font-weight:600;cursor:pointer">
+                <option value="8" {% if per_page == 8 %}selected{% endif %}>8</option>
+                <option value="12" {% if per_page == 12 %}selected{% endif %}>12</option>
+                <option value="24" {% if per_page == 24 %}selected{% endif %}>24</option>
+                <option value="48" {% if per_page == 48 %}selected{% endif %}>48</option>
+            </select>
+        </div>
+
+        <div style="display:flex;gap:6px">
+            {% if page > 1 %}
+            <a href="/unknown-faces?page=1&per_page={{ per_page }}" class="btn btn-secondary btn-sm" style="padding:6px 12px;font-weight:700" title="First Page">« First</a>
+            <a href="/unknown-faces?page={{ page - 1 }}&per_page={{ per_page }}" class="btn btn-secondary btn-sm" style="padding:6px 14px;font-weight:700">‹ Prev</a>
+            {% else %}
+            <button class="btn btn-secondary btn-sm" style="padding:6px 12px;opacity:0.4;cursor:not-allowed" disabled>« First</button>
+            <button class="btn btn-secondary btn-sm" style="padding:6px 14px;opacity:0.4;cursor:not-allowed" disabled>‹ Prev</button>
+            {% endif %}
+
+            <span style="padding:6px 14px;background:var(--primary-btn);color:#ffffff;border-radius:8px;font-weight:800;font-size:.85rem;box-shadow:0 2px 8px rgba(11,84,151,0.3);min-width:32px;text-align:center">{{ page }}</span>
+
+            {% if page < total_pages %}
+            <a href="/unknown-faces?page={{ page + 1 }}&per_page={{ per_page }}" class="btn btn-secondary btn-sm" style="padding:6px 14px;font-weight:700">Next ›</a>
+            <a href="/unknown-faces?page={{ total_pages }}&per_page={{ per_page }}" class="btn btn-secondary btn-sm" style="padding:6px 12px;font-weight:700" title="Last Page">Last »</a>
+            {% else %}
+            <button class="btn btn-secondary btn-sm" style="padding:6px 14px;opacity:0.4;cursor:not-allowed" disabled>Next ›</button>
+            <button class="btn btn-secondary btn-sm" style="padding:6px 12px;opacity:0.4;cursor:not-allowed" disabled>Last »</button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal Fullscreen Lightbox Preview -->
+<div id="photoModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:9999;align-items:center;justify-content:center;flex-direction:column;padding:24px" onclick="closePhotoModal()">
+    <div style="position:relative;max-width:92vw;max-height:85vh;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.15);box-shadow:0 25px 50px -12px rgba(0,0,0,0.8)" onclick="event.stopPropagation()">
+        <button onclick="closePhotoModal()" style="position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;background:#ef4444;color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem;box-shadow:0 4px 12px rgba(239,68,68,0.5);z-index:10">&times;</button>
+        <img id="modalImg" src="" style="width:100%;height:auto;max-height:75vh;display:block;object-fit:contain" alt="preview">
+        <div id="modalCaption" style="padding:14px 20px;background:#13151b;color:#f8fafc;font-size:.9rem;font-weight:700;text-align:center;border-top:1px solid rgba(255,255,255,0.08)"></div>
+    </div>
+</div>
+
+<!-- Quick In-Page Assign Modal -->
+<div id="assignModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(6px);z-index:9999;align-items:center;justify-content:center;padding:20px" onclick="closeAssignModal()">
+    <div style="background:#141721;border:1px solid rgba(245,158,11,0.4);border-radius:24px;width:100%;max-width:540px;box-shadow:0 25px 60px -15px rgba(0,0,0,0.9);overflow:hidden" onclick="event.stopPropagation()">
+        <div style="padding:18px 24px;background:linear-gradient(90deg, rgba(245,158,11,0.18), transparent);border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center">
+            <h3 style="font-size:1.1rem;font-weight:800;color:#f8fafc" id="assignModalTitle">
+                {% if is_corp %}Enroll Staff Member{% elif is_hosp %}Register VIP Guest{% else %}Enroll Visitor{% endif %}
+            </h3>
+            <button onclick="closeAssignModal()" style="background:none;border:none;color:var(--text-muted);font-size:1.3rem;cursor:pointer">&times;</button>
+        </div>
+
+        <div style="padding:24px">
+            <div style="display:flex;gap:20px;margin-bottom:20px">
+                <div style="width:140px;height:140px;border-radius:14px;overflow:hidden;background:#000;border:2px solid rgba(245,158,11,0.3);position:relative;flex-shrink:0">
+                    <img id="assignFaceImg" src="" style="width:100%;height:100%;object-fit:cover" alt="visitor">
+                    <div id="assignClarityBadge" style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.8);color:#f59e0b;font-size:.68rem;font-weight:800;padding:2px 6px;border-radius:6px">90%</div>
+                </div>
+                <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
+                    {% if is_dual %}
+                    <div style="display:flex;gap:10px;margin-bottom:12px">
+                        <button onclick="showAssignType('staff')" id="btnModalStaff" class="btn btn-primary btn-sm" style="flex:1;font-weight:800">Staff</button>
+                        <button onclick="showAssignType('vip')" id="btnModalVip" class="btn btn-secondary btn-sm" style="flex:1;font-weight:700">VIP Guest</button>
+                    </div>
+                    {% endif %}
+                    <p style="font-size:.78rem;color:var(--text-muted)" id="assignModalDesc">
+                        {% if is_corp %}Assigning this face will register their employee biometrics so they are immediately recognized for Clock-In attendance.{% elif is_hosp %}Assigning this face will register their VIP biometrics for instant greeting & arrival alerts.{% else %}Assigning this face will register their biometrics for instant recognition.{% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Toggle: New vs Add Angle -->
+            <div style="display:flex;background:#0d0f15;border-radius:10px;padding:3px;margin-bottom:14px;border:1px solid rgba(245,158,11,0.25)">
+                <button type="button" onclick="setUnknownActionType('new')" id="btnUnknownActionNew" class="btn btn-sm" style="flex:1;background:#f59e0b;color:#000;font-weight:800;border-radius:8px">
+                    New Profile
+                </button>
+                <button type="button" onclick="setUnknownActionType('angle')" id="btnUnknownActionAngle" class="btn btn-sm" style="flex:1;background:transparent;color:var(--text-muted);font-weight:700;border-radius:8px">
+                    Add Angle to Existing
+                </button>
+            </div>
+
+            <!-- Add Angle Form -->
+            <form id="formAppendUnknownAngle" onsubmit="submitAppendUnknownAngle(event)" style="display:none;flex-direction:column;gap:12px">
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:#f59e0b;display:block;margin-bottom:6px" id="labelExistingSelect">
+                        {% if is_corp %}Select Existing Employee *{% else %}Select Saved Guest / VIP *{% endif %}
+                    </label>
+                    <select id="unknownExistingSelect" required class="form-input" style="width:100%;padding:10px 12px;background:#0d0f15;border:1px solid #f59e0b;border-radius:8px;color:#fff">
+                        <option value="">-- Choose Person to Append Camera Angle --</option>
+                        {% if is_corp %}
+                            {% for e in employees %}
+                            <option value="{{ e.id }}" data-type="staff">{{ e.full_name }} ({{ e.employee_code }} • {{ e.department }})</option>
+                            {% endfor %}
+                        {% elif is_hosp %}
+                            {% for g in guests %}
+                            <option value="{{ g.id }}" data-type="vip">{{ g.full_name }} ({{ g.vip_label() }} • {{ g.preferred_table or 'Main Lounge' }})</option>
+                            {% endfor %}
+                        {% else %}
+                            <optgroup label="Employees">
+                                {% for e in employees %}
+                                <option value="{{ e.id }}" data-type="staff">{{ e.full_name }} (Staff • {{ e.employee_code }})</option>
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="VIP Guests">
+                                {% for g in guests %}
+                                <option value="{{ g.id }}" data-type="vip">{{ g.full_name }} (VIP • {{ g.vip_label() }})</option>
+                                {% endfor %}
+                            </optgroup>
+                        {% endif %}
+                    </select>
+                    <small style="color:var(--text-muted);font-size:.76rem;margin-top:6px;display:block">
+                        <strong>Missed Angle Recovery:</strong> Merging will combine this camera angle with their biometric profile so they are recognized smoothly from any walking angle!
+                    </small>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:10px">
+                    <button type="button" onclick="closeAssignModal()" class="btn btn-secondary" style="flex:1">Cancel</button>
+                    <button type="submit" id="btnSubmitUnknownAppend" class="btn btn-primary" style="flex:2;background:linear-gradient(135deg, #f59e0b, #d97706);border:none;font-weight:800">
+                        Merge Angle with Person
+                    </button>
+                </div>
+            </form>
+
+            <!-- Staff Form (Corporate Mode) -->
+            {% if is_hosp %}
+            <form id="formStaff" onsubmit="submitAssignStaff(event)" style="display:none;flex-direction:column;gap:12px">
+            {% else %}
+            <form id="formStaff" onsubmit="submitAssignStaff(event)" style="display:flex;flex-direction:column;gap:12px">
+            {% endif %}
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Employee Full Name *</label>
+                    <input type="text" id="staffFullName" required placeholder="e.g. John Doe / Ahmed Al-Mansoor" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div>
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Department</label>
+                        <input type="text" id="staffDept" value="Operations" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                    </div>
+                    <div>
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Position</label>
+                        <input type="text" id="staffPos" value="Staff Member" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                    </div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:10px">
+                    <button type="button" onclick="closeAssignModal()" class="btn btn-secondary" style="flex:1">Cancel</button>
+                    <button type="submit" id="btnSubmitStaff" class="btn btn-primary" style="flex:2;font-weight:800">Enroll Employee</button>
+                </div>
+            </form>
+
+            <!-- VIP Form (Hospitality Mode) -->
+            {% if is_hosp %}
+            <form id="formVip" onsubmit="submitAssignVip(event)" style="display:flex;flex-direction:column;gap:12px">
+            {% else %}
+            <form id="formVip" onsubmit="submitAssignVip(event)" style="display:none;flex-direction:column;gap:12px">
+            {% endif %}
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:6px">Establishment / Hospitality Type *</label>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#0d0f15;padding:4px;border-radius:10px;border:1px solid rgba(245,158,11,0.25)">
+                        <button type="button" onclick="setUnknownPropertyType('restaurant')" id="btnPropRestUnknown" style="padding:8px;border-radius:8px;border:none;font-weight:800;font-size:.85rem;background:#f59e0b;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+                            Restaurant / Lounge
+                        </button>
+                        <button type="button" onclick="setUnknownPropertyType('hotel')" id="btnPropHotelUnknown" style="padding:8px;border-radius:8px;border:none;font-weight:700;font-size:.85rem;background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+                            Hotel / Resort
+                        </button>
+                    </div>
+                    <input type="hidden" id="vipPropertyType" value="restaurant">
+                </div>
+
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Full Name *</label>
+                    <input type="text" id="vipFullName" placeholder="e.g. Sheikh Mohammed / Alexander Wright" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div>
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">VIP Tier</label>
+                        <select id="vipTier" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                            <option value="platinum">Platinum</option>
+                            <option value="gold" selected>Gold</option>
+                            <option value="silver">Silver</option>
+                            <option value="bronze">Bronze</option>
+                        </select>
+                    </div>
+                    <div id="unknownFieldRestContainer">
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Preferred Table / Booth</label>
+                        <input type="text" id="vipTable" placeholder="e.g. Table 05 / Window Booth" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                    </div>
+                    <div id="unknownFieldHotelContainer" style="display:none">
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Preferred Suite / Room / Floor</label>
+                        <input type="text" id="vipRoomType" placeholder="e.g. Presidential Suite / Ocean View" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Accompanying People / Linked Guests</label>
+                    <input type="text" id="vipLinkedGuests" placeholder="e.g. Wife (Sarah), Assistant (Omar)" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid rgba(59, 130, 246, 0.4);border-radius:8px;color:#93c5fd">
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div>
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px" id="labelUnknownDietary">Dining & Dietary Choices</label>
+                        <input type="text" id="vipDietary" placeholder="e.g. Medium-rare steak, gluten-free" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                    </div>
+                    <div>
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px" id="labelUnknownBeverage">Favorite Drinks & Beverages</label>
+                        <input type="text" id="vipBeverage" placeholder="e.g. Sparkling water with lime, Espresso" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px" id="labelUnknownNotes">What was he doing / Preferred Table Memory</label>
+                    <input type="text" id="vipNotes" placeholder="e.g. Celebrated birthday, loves Table 05 near window, orders medium-rare steak" class="form-input" style="width:100%;padding:9px 12px;background:#0d0f15;border:1px solid var(--border);border-radius:8px;color:#fff">
+                </div>
+
+                <div style="display:flex;gap:10px;margin-top:10px">
+                    <button type="button" onclick="closeAssignModal()" class="btn btn-secondary" style="flex:1">Cancel</button>
+                    <button type="submit" id="btnSubmitVip" class="btn btn-primary" style="flex:2;background:linear-gradient(135deg, #f59e0b, #d97706);border:none;font-weight:800">Save VIP</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+const APP_MODE = "{{ app_mode }}".toLowerCase();
+const IS_CORP = (APP_MODE === 'attendance' || APP_MODE === 'corporate' || APP_MODE === 'company');
+const IS_HOSP = (APP_MODE === 'hospitality' || APP_MODE === 'restaurant' || APP_MODE === 'hotel');
+
+let selectedFaceId = null;
+let currentEnrollType = IS_HOSP ? 'vip' : 'staff';
+
+function openPhotoModal(src, caption) {
+    document.getElementById('modalImg').src = src;
+    document.getElementById('modalCaption').innerText = caption;
+    document.getElementById('photoModal').style.display = 'flex';
+}
+
+function closePhotoModal() {
+    document.getElementById('photoModal').style.display = 'none';
+}
+
+function openAssignModal(faceId, photoSrc, clarity, type) {
+    selectedFaceId = faceId;
+    document.getElementById('assignFaceImg').src = photoSrc;
+    document.getElementById('assignClarityBadge').innerText = clarity + '% Clarity';
+    document.getElementById('vipFullName').value = '';
+    document.getElementById('staffFullName').value = '';
+
+    const effectiveType = IS_CORP ? 'staff' : (IS_HOSP ? 'vip' : (type || 'staff'));
+    currentEnrollType = effectiveType;
+    showAssignType(effectiveType);
+    setUnknownActionType('new');
+    document.getElementById('assignModal').style.display = 'flex';
+}
+
+function triggerEnrollFromButton(btn) {
+    if (!btn) return;
+    const faceId = btn.getAttribute('data-face-id');
+    const photoSrc = btn.getAttribute('data-snap');
+    const clarity = btn.getAttribute('data-clarity');
+    const type = btn.getAttribute('data-type') || (IS_HOSP ? 'vip' : 'staff');
+    openAssignModal(faceId, photoSrc, clarity, type);
+}
+
+function closeAssignModal() {
+    document.getElementById('assignModal').style.display = 'none';
+}
+
+function showAssignType(type) {
+    currentEnrollType = type;
+    const fVip = document.getElementById('formVip');
+    const fStaff = document.getElementById('formStaff');
+    const bVip = document.getElementById('btnModalVip');
+    const bStaff = document.getElementById('btnModalStaff');
+
+    if (type === 'vip') {
+        fVip.style.display = 'flex';
+        fStaff.style.display = 'none';
+        if (bVip) {
+            bVip.className = 'btn btn-primary btn-sm';
+            bVip.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+            bVip.style.fontWeight = '800';
+        }
+        if (bStaff) {
+            bStaff.className = 'btn btn-secondary btn-sm';
+            bStaff.style.background = '';
+            bStaff.style.fontWeight = '700';
+        }
+    } else {
+        fVip.style.display = 'none';
+        fStaff.style.display = 'flex';
+        if (bStaff) {
+            bStaff.className = 'btn btn-primary btn-sm';
+            bStaff.style.background = '';
+            bStaff.style.fontWeight = '800';
+        }
+        if (bVip) {
+            bVip.className = 'btn btn-secondary btn-sm';
+            bVip.style.background = '';
+            bVip.style.fontWeight = '700';
+        }
+    }
+}
+
+function setUnknownActionType(action) {
+    const formNew = (currentEnrollType === 'vip') ? document.getElementById('formVip') : document.getElementById('formStaff');
+    const formAngle = document.getElementById('formAppendUnknownAngle');
+    const btnNew = document.getElementById('btnUnknownActionNew');
+    const btnAngle = document.getElementById('btnUnknownActionAngle');
+
+    if (action === 'new') {
+        if (formNew) formNew.style.display = 'flex';
+        if (formAngle) formAngle.style.display = 'none';
+        btnNew.style.background = '#f59e0b';
+        btnNew.style.color = '#000';
+        btnAngle.style.background = 'transparent';
+        btnAngle.style.color = 'var(--text-muted)';
+    } else {
+        if (document.getElementById('formVip')) document.getElementById('formVip').style.display = 'none';
+        if (document.getElementById('formStaff')) document.getElementById('formStaff').style.display = 'none';
+        if (formAngle) formAngle.style.display = 'flex';
+        btnAngle.style.background = '#f59e0b';
+        btnAngle.style.color = '#000';
+        btnNew.style.background = 'transparent';
+        btnNew.style.color = 'var(--text-muted)';
+    }
+}
+
+async function submitAppendUnknownAngle(e) {
+    e.preventDefault();
+    if (!selectedFaceId) return;
+    const select = document.getElementById('unknownExistingSelect');
+    const personId = select.value;
+    if (!personId) {
+        alert('Please choose a person to merge this angle with.');
+        return;
+    }
+    const selectedOption = select.options[select.selectedIndex];
+    const optionType = selectedOption.getAttribute('data-type') || (IS_HOSP ? 'vip' : 'staff');
+
+    const btn = document.getElementById('btnSubmitUnknownAppend');
+    btn.disabled = true;
+    btn.innerText = 'Merging Biometrics...';
+
+    const formData = new FormData();
+    let url = '';
+    if (optionType === 'vip') {
+        formData.append('existing_guest_id', personId);
+        url = `/api/unknown-faces/${selectedFaceId}/assign-vip`;
+    } else {
+        formData.append('existing_employee_id', personId);
+        url = `/api/unknown-faces/${selectedFaceId}/assign-staff`;
+    }
+
+    try {
+        const res = await fetch(url, { method: 'POST', body: formData });
+        const data = await res.json();
+        if (res.ok) {
+            alert(data.message || 'New angle merged successfully!');
+            window.location.reload();
+        } else {
+            alert(data.detail || 'Failed');
+        }
+    } catch(err) {
+        alert('Network error while merging angle');
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Merge Angle with Person';
+    }
+}
+
+function setUnknownPropertyType(type) {
+    document.getElementById('vipPropertyType').value = type;
+    const btnRest = document.getElementById('btnPropRestUnknown');
+    const btnHotel = document.getElementById('btnPropHotelUnknown');
+    const restCont = document.getElementById('unknownFieldRestContainer');
+    const hotelCont = document.getElementById('unknownFieldHotelContainer');
+    const labelDiet = document.getElementById('labelUnknownDietary');
+    const labelBev = document.getElementById('labelUnknownBeverage');
+    const labelNotes = document.getElementById('labelUnknownNotes');
+
+    if (type === 'restaurant') {
+        btnRest.style.background = '#f59e0b';
+        btnRest.style.color = '#000';
+        btnRest.style.fontWeight = '800';
+        btnHotel.style.background = 'transparent';
+        btnHotel.style.color = 'var(--text-muted)';
+        btnHotel.style.fontWeight = '700';
+
+        restCont.style.display = 'block';
+        hotelCont.style.display = 'none';
+        labelDiet.innerText = 'Dining & Dietary Choices';
+        labelBev.innerText = 'Favorite Drinks & Beverages';
+        labelNotes.innerText = 'What was he doing / Preferred Table Memory';
+        document.getElementById('vipNotes').placeholder = 'e.g. Celebrated birthday, loves Table 05 near window, orders medium-rare steak';
+    } else {
+        btnHotel.style.background = '#f59e0b';
+        btnHotel.style.color = '#000';
+        btnHotel.style.fontWeight = '800';
+        btnRest.style.background = 'transparent';
+        btnRest.style.color = 'var(--text-muted)';
+        btnRest.style.fontWeight = '700';
+
+        restCont.style.display = 'none';
+        hotelCont.style.display = 'block';
+        labelDiet.innerText = 'Room Amenities & Pillow / Temperature Choice';
+        labelBev.innerText = 'Minibar & Welcome Drink Preference';
+        labelNotes.innerText = 'Previous Hotel Stay & Special Requests';
+        document.getElementById('vipNotes').placeholder = 'e.g. High floor corner suite, extra feather pillows, quiet room for meetings';
+    }
+}
+
+async function submitAssignVip(e) {
+    e.preventDefault();
+    if (!selectedFaceId) return;
+    const btn = document.getElementById('btnSubmitVip');
+    btn.disabled = true;
+    btn.innerText = 'Saving VIP...';
+
+    const pType = document.getElementById('vipPropertyType').value;
+
+    const formData = new FormData();
+    formData.append('full_name', document.getElementById('vipFullName').value);
+    formData.append('vip_level', document.getElementById('vipTier').value);
+    formData.append('property_type', pType);
+    formData.append('preferred_table', document.getElementById('vipTable').value);
+    formData.append('preferred_room_type', document.getElementById('vipRoomType').value);
+    formData.append('linked_guests', document.getElementById('vipLinkedGuests').value);
+    formData.append('dietary_restrictions', document.getElementById('vipDietary').value);
+    formData.append('beverage_preferences', document.getElementById('vipBeverage').value);
+    formData.append('notes', document.getElementById('vipNotes').value);
+
+    try {
+        const res = await fetch(`/api/unknown-faces/${selectedFaceId}/assign-vip`, { method: 'POST', body: formData });
+        const data = await res.json();
+        if (res.ok) {
+            alert(data.message || 'VIP Enrolled!');
+            window.location.reload();
+        } else {
+            alert(data.detail || 'Failed');
+        }
+    } catch(err) {
+        alert('Network error');
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Save VIP';
+    }
+}
+
+async function submitAssignStaff(e) {
+    e.preventDefault();
+    if (!selectedFaceId) return;
+    const btn = document.getElementById('btnSubmitStaff');
+    btn.disabled = true;
+    btn.innerText = 'Saving Staff...';
+
+    const formData = new FormData();
+    formData.append('full_name', document.getElementById('staffFullName').value);
+    formData.append('department', document.getElementById('staffDept').value);
+    formData.append('position', document.getElementById('staffPos').value);
+
+    try {
+        const res = await fetch(`/api/unknown-faces/${selectedFaceId}/assign-staff`, { method: 'POST', body: formData });
+        let data = {};
+        try {
+            data = await res.json();
+        } catch(pe) {}
+
+        if (res.ok) {
+            alert(data.message || 'Staff Enrolled Successfully!');
+            window.location.reload();
+        } else {
+            alert(data.detail || 'Enrollment failed. Please check your inputs.');
+        }
+    } catch(err) {
+        console.error("Staff assignment error:", err);
+        alert('Enrollment error: ' + (err.message || 'Server did not respond. Please reload page.'));
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Enroll Employee';
+    }
+}
+
+// ── Real-Time Hot-Reload Auto-Stream ──
+const urlParams = new URLSearchParams(window.location.search);
+const currentPage = parseInt(urlParams.get('page') || '1', 10);
+const pageLimit = parseInt(urlParams.get('per_page') || '12', 10);
+let existingIds = new Set();
+let maxKnownId = 0;
+
+document.querySelectorAll('.face-card').forEach(el => {
+    const id = parseInt(el.getAttribute('data-id'), 10);
+    if (id) {
+        existingIds.add(id);
+        if (id > maxKnownId) maxKnownId = id;
+    }
+});
+
+function insertFaceCard(face) {
+    if (!face || !face.id || existingIds.has(face.id)) return;
+    maxKnownId = Math.max(maxKnownId, face.id);
+    existingIds.add(face.id);
+
+    const grid = document.getElementById('facesGrid');
+    const placeholder = document.getElementById('emptyPlaceholder');
+    if (placeholder) placeholder.remove();
+
+    let btnHtml = '';
+    if (IS_CORP) {
+        btnHtml = `
+            <button onclick="openAssignModal('${face.id}', '/${face.snapshot_path}', '${face.clarity_score || face.det_score || 85}', 'staff')" class="btn btn-primary btn-sm" style="flex:1;font-size:.85rem;font-weight:800;padding:9px">
+                Enroll Staff
+            </button>
+        `;
+    } else if (IS_HOSP) {
+        btnHtml = `
+            <button onclick="openAssignModal('${face.id}', '/${face.snapshot_path}', '${face.clarity_score || face.det_score || 85}', 'vip')" class="btn btn-primary btn-sm btn-hosp-vip-gradient" style="flex:1;font-size:.85rem;font-weight:800;padding:9px">
+                Add VIP
+            </button>
+        `;
+    } else {
+        btnHtml = `
+            <button onclick="openAssignModal('${face.id}', '/${face.snapshot_path}', '${face.clarity_score || face.det_score || 85}', 'staff')" class="btn btn-primary btn-sm" style="flex:1;font-size:.85rem;font-weight:800;padding:9px">
+                Enroll Staff
+            </button>
+            <button onclick="openAssignModal('${face.id}', '/${face.snapshot_path}', '${face.clarity_score || face.det_score || 85}', 'vip')" class="btn btn-secondary btn-sm" style="flex:1;font-size:.85rem;font-weight:800;color:#f59e0b;border-color:rgba(245, 158, 11, 0.35);padding:9px">
+                Add VIP
+            </button>
+        `;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'card face-card';
+    card.setAttribute('data-id', face.id);
+    card.style = 'padding:16px;border-radius:18px;display:flex;flex-direction:column;transition:all var(--transition);box-shadow:var(--shadow-card);animation:slideIn 0.35s ease-out;';
+    const cleanPath = face.snapshot_path.startsWith('/') ? face.snapshot_path.slice(1) : face.snapshot_path;
+    const snapUrl = `/${cleanPath}`;
+    const timestamp = face.timestamp || face.captured_at || 'Just now';
+    const clarity = face.clarity_score !== undefined ? face.clarity_score : (face.det_score !== undefined ? face.det_score : 85);
+
+    card.innerHTML = `
+        <div style="width:100%;height:210px;border-radius:14px;overflow:hidden;background:#0d0f15;border:1px solid var(--border);position:relative;margin-bottom:14px;cursor:pointer" onclick="openPhotoModal('${snapUrl}', '${face.camera_id || 'Camera 01'} — ${timestamp}')">
+            <img src="${snapUrl}" style="width:100%;height:100%;object-fit:cover" alt="camera scene" loading="eager" onerror="if(!this.dataset.retried){this.dataset.retried=1;const s=this;setTimeout(()=>{s.src=s.src.split('?')[0]+'?r=1'},100);}">
+            <div style="position:absolute;top:10px;right:10px;display:flex;gap:6px;align-items:center">
+                <span style="background:rgba(15, 23, 42, 0.85);backdrop-filter:blur(8px);color:var(--orange-light);font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:99px;border:1px solid rgba(255, 87, 34, 0.3)">
+                    ${clarity}% Clarity
+                </span>
+                <button onclick="event.stopPropagation(); deleteUnknownPhoto(${face.id})" title="Delete photo from device" style="width:28px;height:28px;border-radius:50%;background:rgba(239,68,68,0.9);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.5)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+            </div>
+            <div style="position:absolute;bottom:10px;left:10px;background:rgba(0, 0, 0, 0.7);color:#fff;font-size:.7rem;padding:3px 8px;border-radius:6px">
+                Click to Expand
+            </div>
+        </div>
+
+        <div style="font-size:.82rem;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding:0 4px">
+            <span style="font-weight:700;color:var(--text-primary)">${timestamp}</span>
+            <span style="font-size:.72rem;background:var(--bg-input);padding:3px 8px;border-radius:6px;border:1px solid var(--border);font-weight:600">${face.camera_id || 'Camera 01'}</span>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:auto">
+            ${btnHtml}
+        </div>
+    `;
+
+    if (grid) {
+        grid.insertAdjacentElement('afterbegin', card);
+    }
+
+    const currentCards = grid ? grid.querySelectorAll('.face-card') : [];
+    if (currentCards.length > pageLimit) {
+        for (let i = pageLimit; i < currentCards.length; i++) {
+            currentCards[i].remove();
+        }
+    }
+
+    const counter = document.getElementById('captureCount');
+    if (counter) {
+        const currentTotal = parseInt(counter.innerText, 10) || 0;
+        counter.innerText = currentTotal + 1;
+    }
+}
+
+let isPollingCaptures = false;
+async function pollLiveCaptures() {
+    if (currentPage !== 1 || isPollingCaptures) return;
+    isPollingCaptures = true;
+    try {
+        const url = maxKnownId > 0
+            ? `/api/unknown-faces/stream?since_id=${maxKnownId}&t=${Date.now()}`
+            : `/api/unknown-faces/stream?t=${Date.now()}`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const faces = await res.json();
+        if (!Array.isArray(faces)) return;
+
+        const newFaces = faces.filter(f => !existingIds.has(f.id));
+        if (newFaces.length === 0) return;
+
+        newFaces.sort((a, b) => a.id - b.id);
+        for (const face of newFaces) {
+            insertFaceCard(face);
+        }
+    } catch (e) {
+    } finally {
+        isPollingCaptures = false;
+        setTimeout(pollLiveCaptures, 400);
+    }
+}
+
+// ── Instant Zero-Latency Real-Time SSE Stream for Unknown Faces ──
+function initUnknownFacesSse() {
+    if (typeof EventSource === 'undefined') return;
+    try {
+        const evtSource = new EventSource('/api/live-events-stream');
+        evtSource.addEventListener('unknown_face', function(e) {
+            try {
+                const face = JSON.parse(e.data);
+                if (face && face.id && !existingIds.has(face.id)) {
+                    insertFaceCard({
+                        id: face.id,
+                        snapshot_path: face.snapshot_path,
+                        clarity_score: face.det_score || 85,
+                        timestamp: face.captured_at || 'Just now',
+                        camera_id: 'Camera 01'
+                    });
+                }
+            } catch(err) {}
+        });
+    } catch(err) {}
+}
+initUnknownFacesSse();
+
+async function deleteUnknownPhoto(faceId) {
+    if (!confirm("Permanently delete this photo from your device storage?")) return;
+    try {
+        const res = await fetch(`/unknown-faces/${faceId}/delete`, { method: 'POST' });
+        if (res.ok) {
+            const card = document.querySelector(`.face-card[data-id="${faceId}"]`);
+            if (card) {
+                card.style.opacity = '0';
+                card.style.transform = 'scale(0.9)';
+                setTimeout(() => card.remove(), 250);
+            }
+            existingIds.delete(faceId);
+            const counter = document.getElementById('captureCount');
+            if (counter) counter.innerText = existingIds.size;
+        }
+    } catch (e) {
+        console.error("Delete error:", e);
+    }
+}
+
+setTimeout(pollLiveCaptures, 500);
+</script>
+
+<style>
+@keyframes slideIn {
+    0% { opacity: 0; transform: translateY(-15px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.btn-hosp-vip-gradient {
+    background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+    color: #fff !important;
+    border: none !important;
+}
+</style>
+{% endblock %}

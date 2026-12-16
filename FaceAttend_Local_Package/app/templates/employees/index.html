@@ -1,0 +1,353 @@
+{% extends "layouts/app.html" %}
+{% block title %}Employee Management{% endblock %}
+{% block page_title %}Enrolled Employees{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+    <div style="display:flex;gap:12px;align-items:center">
+        <span style="font-size:.9rem;color:var(--text-secondary)">Total Registered: <strong id="empTotalCount" style="color:var(--text-primary)">{{ employees|length }}</strong></span>
+        <span class="live-indicator" style="font-size:.65rem;padding:3px 10px"><span class="live-dot"></span> LIVE AUTO-SYNC</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+        <button type="button" onclick="openSelfEnrollModal()" class="btn btn-secondary" style="display:flex;align-items:center;gap:8px;border:1.5px solid var(--primary);color:var(--primary);background:rgba(11,84,151,0.06)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>Send Self-Enroll Link (5 Angles)</span>
+        </button>
+        <a href="/employees/create" class="btn btn-primary" style="display:flex;align-items:center;gap:8px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Register New Employee
+        </a>
+    </div>
+</div>
+
+<!-- Self-Enrollment Invite Modal -->
+<div id="selfEnrollModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(4px)">
+    <div style="background:#fff;border-radius:20px;max-width:520px;width:90%;padding:28px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.35);position:relative">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <div style="display:flex;align-items:center;gap:10px">
+                <div style="width:36px;height:36px;border-radius:50%;background:rgba(11,84,151,0.1);display:flex;align-items:center;justify-content:center;color:var(--primary)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:18px;height:18px"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                </div>
+                <div>
+                    <h3 style="font-size:1.15rem;font-weight:700;color:var(--text-primary);margin:0">Network Face ID Invite Link</h3>
+                    <p style="font-size:0.8rem;color:var(--text-muted);margin:0">Send this link to all employees on the company Wi-Fi / LAN</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeSelfEnrollModal()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);padding:4px">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        <div style="background:rgba(11,84,151,0.04);border:1px solid rgba(11,84,151,0.12);border-radius:14px;padding:16px;margin-bottom:20px">
+            <div style="font-size:0.85rem;color:var(--text-primary);line-height:1.5">
+                Employees can open this link on their <strong>phones or laptops</strong>, type their name, and complete the <strong>5-angle Face ID scan</strong> (Front, Left, Right, Up, Down). They are then automatically registered in the system!
+            </div>
+        </div>
+
+        <div style="margin-bottom:20px">
+            <label style="display:block;font-size:0.8rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;margin-bottom:8px">Enrollment Link</label>
+            <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+                <a id="enrollLinkAnchor" href="#" target="_blank" style="flex:1;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);font-size:0.9rem;background:#f8fafc;color:var(--primary);font-weight:600;text-decoration:underline;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Click to open enrollment page">
+                    Loading link...
+                </a>
+                <button type="button" id="copyBtn" onclick="copyEnrollLink()" class="btn btn-primary" style="padding:10px 18px;font-size:0.88rem;white-space:nowrap">
+                    Copy Link
+                </button>
+            </div>
+
+            <!-- 1-Click Instant Share Buttons -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <a id="shareWhatsappBtn" href="#" target="_blank" class="btn btn-secondary" style="display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(37,211,102,0.1);color:#128c7e;border-color:rgba(37,211,102,0.3);font-size:0.86rem;padding:10px">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    Send on WhatsApp
+                </a>
+                <a id="shareEmailBtn" href="#" class="btn btn-secondary" style="display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(11,84,151,0.08);color:var(--primary);border-color:rgba(11,84,151,0.25);font-size:0.86rem;padding:10px">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Send via Email
+                </a>
+            </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+            <button type="button" onclick="closeSelfEnrollModal()" class="btn btn-primary" style="font-size:0.88rem">
+                Done
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table" style="width:100%">
+            <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Full Name</th>
+                    <th>Code</th>
+                    <th>Department</th>
+                    <th>Position</th>
+                    <th>Face Enrolled</th>
+                    <th>Base Salary</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="employeeTableBody">
+                {% for emp in employees %}
+                <tr id="emp-row-{{ emp.id }}" data-id="{{ emp.id }}" data-hash="{{ emp.id }}-{{ emp.full_name }}-{{ emp.has_embedding }}-{{ emp.photo_path }}">
+                    <td>
+                        <div style="width:42px;height:42px;border-radius:50%;overflow:hidden;background:#000;border:2px solid var(--border);display:flex;align-items:center;justify-content:center">
+                            {% if emp.photo_path %}
+                            <img src="/{{ emp.photo_path }}" style="width:100%;height:100%;object-fit:cover" alt="face">
+                            {% else %}
+                            <span style="font-weight:700;color:var(--accent)">{{ emp.initials }}</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div style="font-weight:600;color:var(--text-primary)">{{ emp.full_name }}</div>
+                        <div style="font-size:.75rem;color:var(--text-muted)">{{ emp.branch.name if emp.branch else 'Headquarters' }}</div>
+                    </td>
+                    <td><code style="font-size:.82rem">{{ emp.employee_code or 'EMP' }}</code></td>
+                    <td>{{ emp.department or 'General' }}</td>
+                    <td>{{ emp.position or '-' }}</td>
+                    <td>
+                        {% if emp.has_embedding %}
+                        <span class="badge badge-checkin" style="display:inline-flex;align-items:center;gap:4px">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px"><polyline points="20 6 9 17 4 12"/></svg>
+                            Enrolled
+                        </span>
+                        {% else %}
+                        <span class="badge" style="background:rgba(239,68,68,0.15);color:#ef4444">Missing Face</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-weight:600">
+                        {% if emp.pay_type == 'hourly' %}
+                        ${{ "%.2f"|format(emp.hourly_rate) }}/hr
+                        {% else %}
+                        ${{ "%.2f"|format(emp.base_salary) }}/mo
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if emp.is_active %}
+                        <span class="badge badge-checkin">Active</span>
+                        {% else %}
+                        <span class="badge badge-neutral">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:6px">
+                            <a href="/enrollment/{{ emp.id }}" class="btn btn-secondary btn-sm" title="Enroll Face">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                            </a>
+                            <a href="/employees/{{ emp.id }}/edit" class="btn btn-secondary btn-sm" title="Edit Profile">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </a>
+                            <form method="POST" action="/employees/{{ emp.id }}/delete" onsubmit="return confirm('Delete employee {{ emp.full_name }}?');" style="display:inline">
+                                <button type="submit" class="btn btn-secondary btn-sm" style="color:var(--danger)" title="Delete">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr id="emptyRowPlaceholder">
+                    <td colspan="9" style="text-align:center;padding:48px;color:var(--text-muted)">
+                        No employees registered yet. Click "Register New Employee" to add one.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function openSelfEnrollModal() {
+        const modal = document.getElementById('selfEnrollModal');
+        modal.style.display = 'flex';
+        let enrollUrl = window.location.origin + '/enroll/enterprise';
+        try {
+            const res = await fetch('/api/enroll-link');
+            const data = await res.json();
+            if (data.url) {
+                enrollUrl = data.url;
+            }
+        } catch (e) {
+            console.warn("Using fallback enroll URL:", e);
+        }
+
+        const anchor = document.getElementById('enrollLinkAnchor');
+        anchor.href = enrollUrl;
+        anchor.textContent = enrollUrl;
+
+        // 1-Click WhatsApp share link
+        const msg = encodeURIComponent(`Please complete your Face ID 5-angle enrollment:\n\n${enrollUrl}`);
+        document.getElementById('shareWhatsappBtn').href = `https://api.whatsapp.com/send?text=${msg}`;
+
+        // 1-Click Email share link
+        const subject = encodeURIComponent("Employee Biometric Face ID Self-Enrollment Link");
+        const body = encodeURIComponent(`Hello,\n\nPlease complete your Face ID 5-angle registration for company attendance and biometric access:\n\n${enrollUrl}\n\nThank you!`);
+        document.getElementById('shareEmailBtn').href = `mailto:?subject=${subject}&body=${body}`;
+    }
+
+    function closeSelfEnrollModal() {
+        document.getElementById('selfEnrollModal').style.display = 'none';
+    }
+
+    function copyEnrollLink() {
+        const url = document.getElementById('enrollLinkAnchor').href;
+        navigator.clipboard.writeText(url).then(() => {
+            const btn = document.getElementById('copyBtn');
+            btn.textContent = 'Copied!';
+            btn.style.background = '#10b981';
+            setTimeout(() => {
+                btn.textContent = 'Copy Link';
+                btn.style.background = 'var(--primary)';
+            }, 2000);
+        });
+    }
+
+    // ── Real-Time Live Auto-Sync / Hot-Reload ──
+    function renderEmployeeRowHtml(emp) {
+        const photoHtml = emp.photo_path
+            ? `<img src="/${emp.photo_path}" style="width:100%;height:100%;object-fit:cover" alt="face">`
+            : `<span style="font-weight:700;color:var(--accent)">${emp.initials || '?'}</span>`;
+
+        const enrolledBadge = emp.has_embedding
+            ? `<span class="badge badge-checkin" style="display:inline-flex;align-items:center;gap:4px">
+                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px"><polyline points="20 6 9 17 4 12"/></svg>
+                 Enrolled
+               </span>`
+            : `<span class="badge" style="background:rgba(239,68,68,0.15);color:#ef4444">Missing Face</span>`;
+
+        const salaryText = emp.pay_type === 'hourly'
+            ? `$${(emp.hourly_rate || 0).toFixed(2)}/hr`
+            : `$${(emp.base_salary || 0).toFixed(2)}/mo`;
+
+        const statusBadge = emp.is_active
+            ? `<span class="badge badge-checkin">Active</span>`
+            : `<span class="badge badge-neutral">Inactive</span>`;
+
+        return `
+            <td>
+                <div style="width:42px;height:42px;border-radius:50%;overflow:hidden;background:#000;border:2px solid var(--border);display:flex;align-items:center;justify-content:center">
+                    ${photoHtml}
+                </div>
+            </td>
+            <td>
+                <div style="font-weight:600;color:var(--text-primary)">${emp.full_name}</div>
+                <div style="font-size:.75rem;color:var(--text-muted)">${emp.branch_name || 'Headquarters'}</div>
+            </td>
+            <td><code style="font-size:.82rem">${emp.employee_code || 'EMP'}</code></td>
+            <td>${emp.department || 'General'}</td>
+            <td>${emp.position || '-'}</td>
+            <td>${enrolledBadge}</td>
+            <td style="font-weight:600">${salaryText}</td>
+            <td>${statusBadge}</td>
+            <td>
+                <div style="display:flex;gap:6px">
+                    <a href="/enrollment/${emp.id}" class="btn btn-secondary btn-sm" title="Enroll Face">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                    </a>
+                    <a href="/employees/${emp.id}/edit" class="btn btn-secondary btn-sm" title="Edit Profile">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </a>
+                    <form method="POST" action="/employees/${emp.id}/delete" onsubmit="return confirm('Delete employee ${emp.full_name}?');" style="display:inline">
+                        <button type="submit" class="btn btn-secondary btn-sm" style="color:var(--danger)" title="Delete">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </form>
+                </div>
+            </td>
+        `;
+    }
+
+    async function pollEmployeesLive() {
+        try {
+            const res = await fetch('/api/employees/stream?t=' + Date.now());
+            if (!res.ok) return;
+            const data = await res.json();
+            const employees = data.employees || [];
+            const tbody = document.getElementById('employeeTableBody');
+            if (!tbody) return;
+
+            // Update Total Count
+            const countEl = document.getElementById('empTotalCount');
+            if (countEl) countEl.textContent = employees.length;
+
+            const existingRows = Array.from(tbody.querySelectorAll('tr[data-id]'));
+            const currentIds = new Set(employees.map(e => String(e.id)));
+
+            // Remove deleted rows
+            existingRows.forEach(row => {
+                const id = row.getAttribute('data-id');
+                if (!currentIds.has(id)) {
+                    row.style.transition = 'all 0.3s ease';
+                    row.style.opacity = '0';
+                    row.style.transform = 'scale(0.95)';
+                    setTimeout(() => row.remove(), 300);
+                }
+            });
+
+            if (employees.length === 0) {
+                if (!document.getElementById('emptyRowPlaceholder')) {
+                    tbody.innerHTML = `
+                        <tr id="emptyRowPlaceholder">
+                            <td colspan="9" style="text-align:center;padding:48px;color:var(--text-muted)">
+                                No employees registered yet. Click "Register New Employee" to add one.
+                            </td>
+                        </tr>
+                    `;
+                }
+                return;
+            } else {
+                const placeholder = document.getElementById('emptyRowPlaceholder');
+                if (placeholder) placeholder.remove();
+            }
+
+            // Upsert / Insert new rows
+            employees.forEach((emp, index) => {
+                const rowId = `emp-row-${emp.id}`;
+                let row = document.getElementById(rowId);
+                const newHash = `${emp.id}-${emp.full_name}-${emp.has_embedding}-${emp.photo_path}-${emp.is_active}-${emp.base_salary}-${emp.hourly_rate}-${emp.department}-${emp.position}`;
+
+                if (!row) {
+                    // New employee! Insert with animation
+                    row = document.createElement('tr');
+                    row.id = rowId;
+                    row.setAttribute('data-id', String(emp.id));
+                    row.setAttribute('data-hash', newHash);
+                    row.style.animation = 'rowHighlight 1.5s ease-out';
+                    row.innerHTML = renderEmployeeRowHtml(emp);
+
+                    // Insert at correct index or append
+                    const existingAtIdx = tbody.children[index];
+                    if (existingAtIdx) {
+                        tbody.insertBefore(row, existingAtIdx);
+                    } else {
+                        tbody.appendChild(row);
+                    }
+                } else if (row.getAttribute('data-hash') !== newHash) {
+                    // Data changed, update row
+                    row.setAttribute('data-hash', newHash);
+                    row.innerHTML = renderEmployeeRowHtml(emp);
+                }
+            });
+        } catch (e) {
+            console.debug("Employee poll error:", e);
+        }
+    }
+
+    setInterval(pollEmployeesLive, 2000);
+</script>
+
+<style>
+@keyframes rowHighlight {
+    0% { background: rgba(16, 185, 129, 0.25); transform: translateY(-6px); }
+    50% { background: rgba(16, 185, 129, 0.12); }
+    100% { background: transparent; transform: translateY(0); }
+}
+</style>
+{% endblock %}

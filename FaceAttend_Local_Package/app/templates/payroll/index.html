@@ -1,0 +1,465 @@
+{% extends "layouts/app.html" %}
+{% block title %}Payroll & Salary Ledger{% endblock %}
+{% block page_title %}Payroll & Salary Management{% endblock %}
+
+{% block content %}
+<!-- ── Screen Toolbar & Filters ── -->
+<div class="no-print" style="margin-bottom:24px">
+    <div class="card" style="padding:20px 24px;border-radius:18px;box-shadow:var(--shadow-card)">
+        <form method="GET" action="/payroll" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px">
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:14px">
+                <div>
+                    <label style="display:block;font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">Payroll Period</label>
+                    <input type="month" name="month" value="{{ selected_month }}" onchange="this.form.submit()" style="padding:9px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-input);color:var(--text-primary);font-size:.9rem;font-weight:600;outline:none">
+                </div>
+                <div>
+                    <label style="display:block;font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">Department</label>
+                    <select name="department" onchange="this.form.submit()" style="padding:9px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-input);color:var(--text-primary);font-size:.9rem;font-weight:600;outline:none">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px">
+                <!-- PDF Download Button -->
+                <button type="button" onclick="exportPayrollPDF()" class="btn btn-primary" id="btnExportPayrollPDF" style="display:flex;align-items:center;gap:8px;padding:10px 18px;font-weight:700;background:linear-gradient(135deg, #0284c7 0%, #0369a1 100%);border:none;box-shadow:0 4px 12px rgba(2,132,199,0.25)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                    <span>Download Official PDF</span>
+                </button>
+
+                <!-- Print Master Payroll Button -->
+                <button type="button" onclick="window.print()" class="btn btn-secondary" style="display:flex;align-items:center;gap:8px;padding:10px 16px;font-weight:700">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    <span>Print Summary</span>
+                </button>
+
+                <!-- CSV Export Button -->
+                <a href="/payroll/export?month={{ selected_month }}&department={{ selected_dept or '' }}" class="btn btn-secondary" style="display:flex;align-items:center;gap:8px;padding:10px 16px;font-weight:700">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export CSV</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── Executive KPI Summary Strip ── -->
+<div class="no-print" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:16px;margin-bottom:24px">
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid var(--success)">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Total Net Payroll</div>
+        <div style="font-size:1.7rem;font-weight:800;color:var(--success);margin-top:4px">${{ "%.2f"|format(summary.total_net_payout) }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">{{ summary.total_staff_count }} registered employees</div>
+    </div>
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid var(--primary)">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Base Salary Liability</div>
+        <div style="font-size:1.7rem;font-weight:800;color:var(--text-primary);margin-top:4px">${{ "%.2f"|format(summary.total_base_liability) }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">Scheduled working hours: {{ summary.scheduled_work_hours }}h</div>
+    </div>
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid var(--accent)">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Total Overtime Pay</div>
+        <div style="font-size:1.7rem;font-weight:800;color:var(--accent);margin-top:4px">+${{ "%.2f"|format(summary.total_overtime_pay) }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">{{ "%.1f"|format(summary.total_overtime_hours) }} OT hrs (1.5x/2.0x)</div>
+    </div>
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid var(--danger)">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Absence & Penalties</div>
+        <div style="font-size:1.7rem;font-weight:800;color:var(--danger);margin-top:4px">-${{ "%.2f"|format(summary.total_deductions) }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">Unexcused absence policy applied</div>
+    </div>
+</div>
+
+<!-- ── Main Official Master Payroll Sheet (For Display, Print & PDF) ── -->
+<div class="card print-sheet" id="payrollReportDoc" style="border-radius:18px;box-shadow:var(--shadow-card);padding:24px;background:#ffffff;color:#0f172a">
+
+    <!-- Official Corporate Header -->
+    <div class="report-header" style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:18px;margin-bottom:18px;border-bottom:2px solid #e2e8f0">
+        <div style="display:flex;align-items:center;gap:14px">
+            <div style="width:52px;height:52px;border-radius:12px;background:#fff;padding:3px;box-shadow:0 3px 10px rgba(0,0,0,0.08);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <img src="/static/img/logo.png?v=9.4.0" alt="Logo" style="width:100%;height:100%;object-fit:contain">
+            </div>
+            <div>
+                <h1 style="font-size:1.25rem;font-weight:800;color:#0f172a;margin:0;letter-spacing:-0.02em">MASTER PAYROLL & SALARY REGISTER</h1>
+                <p style="font-size:.82rem;color:#64748b;margin:2px 0 0;font-weight:500">FaceAttend AI Enterprise Time & Attendance Platform</p>
+            </div>
+        </div>
+        <div style="text-align:right">
+            <div style="font-size:.9rem;font-weight:800;color:#0f172a">Period: {{ formatted_month }}</div>
+            <div style="font-size:.75rem;color:#64748b;margin-top:2px">Generated: {{ generated_at }}</div>
+            <div style="font-size:.75rem;color:#64748b">Branch / Site: <strong style="color:#0f172a">{{ branch_name }}</strong></div>
+        </div>
+    </div>
+
+    <!-- Official KPI Strip -->
+    <div class="official-kpi-strip" style="margin-bottom:16px;border:1px solid #cbd5e1;border-radius:8px;padding:9px 14px;background:#f8fafc">
+        <table style="width:100%;border:none;font-size:11px;color:#334155;margin:0">
+            <tr>
+                <td style="padding:3px 6px"><strong>Total Net Payout:</strong> ${{ "%.2f"|format(summary.total_net_payout) }}</td>
+                <td style="padding:3px 6px"><strong>Base Liability:</strong> ${{ "%.2f"|format(summary.total_base_liability) }}</td>
+                <td style="padding:3px 6px"><strong>Overtime Pay:</strong> +${{ "%.2f"|format(summary.total_overtime_pay) }} ({{ "%.1f"|format(summary.total_overtime_hours) }} hrs)</td>
+                <td style="padding:3px 6px"><strong>Deductions:</strong> -${{ "%.2f"|format(summary.total_deductions) }}</td>
+                <td style="padding:3px 6px"><strong>Active Staff:</strong> {{ summary.total_staff_count }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Master Payroll Table -->
+    <div class="table-responsive" style="overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%">
+        <table class="report-table" style="width:100%;border-collapse:collapse;font-size:11px;text-align:left">
+            <thead>
+                <tr style="background:#f1f5f9;color:#0f172a;border-bottom:1.5px solid #cbd5e1">
+                    <th style="padding:7px 6px;font-weight:700;text-align:center;width:30px">#</th>
+                    <th style="padding:7px 8px;font-weight:700">Employee Name</th>
+                    <th style="padding:7px 6px;font-weight:700">Code</th>
+                    <th style="padding:7px 6px;font-weight:700">Dept</th>
+                    <th style="padding:7px 6px;font-weight:700">Type</th>
+                    <th style="padding:7px 6px;font-weight:700">Base Rate / Salary</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:right">Logged Hours</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:right">Overtime</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:right">OT Pay</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:right">Deductions</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:right">Net Pay</th>
+                    <th class="no-print" style="padding:7px 6px;font-weight:700;text-align:center">Payslip</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in payroll_rows %}
+                <tr style="border-bottom:1px solid #e2e8f0">
+                    <td style="padding:6px 6px;text-align:center;color:#64748b;font-size:10.5px">{{ loop.index }}</td>
+                    <td style="padding:6px 8px">
+                        <div style="font-weight:700;color:#0f172a">{{ row.employee.full_name }}</div>
+                        <div class="no-print" style="font-size:10px;color:#64748b">{{ row.employee.position or 'Staff' }}</div>
+                    </td>
+                    <td style="padding:6px 6px"><code style="font-size:10.5px;color:#334155;background:#f1f5f9;padding:2px 5px;border-radius:4px">{{ row.employee.employee_code or 'EMP' }}</code></td>
+                    <td style="padding:6px 6px;color:#334155">{{ row.employee.department or 'General' }}</td>
+                    <td style="padding:6px 6px"><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;font-weight:600">{{ row.employee.pay_type|capitalize }}</span></td>
+                    <td style="padding:6px 6px;font-weight:600;color:#0f172a">
+                        {% if row.employee.pay_type == 'hourly' %}
+                        ${{ "%.2f"|format(row.employee.hourly_rate) }}/hr
+                        {% else %}
+                        ${{ "%.2f"|format(row.employee.base_salary) }}/mo
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px;text-align:right;font-weight:600;color:#0f172a">{{ "%.1f"|format(row.total_hours) }} hrs</td>
+                    <td style="padding:6px 6px;text-align:right">
+                        {% if row.overtime_hours > 0 %}
+                        <strong style="color:#4f46e5">+{{ "%.1f"|format(row.overtime_hours) }}h</strong>
+                        {% else %}
+                        <span style="color:#94a3b8">0.0h</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px;text-align:right;font-weight:700;color:#4f46e5">
+                        {% if row.overtime_pay > 0 %}
+                        +${{ "%.2f"|format(row.overtime_pay) }}
+                        {% else %}
+                        $0.00
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px;text-align:right;font-weight:700;color:#dc2626">
+                        {% if row.deductions > 0 %}
+                        -${{ "%.2f"|format(row.deductions) }}
+                        {% else %}
+                        $0.00
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px;text-align:right;font-weight:800;color:#16a34a;font-size:12px">
+                        ${{ "%.2f"|format(row.net_pay) }}
+                    </td>
+                    <td class="no-print" style="padding:6px 6px;text-align:center">
+                        <button type="button" class="btn btn-secondary btn-sm btn-open-payslip" data-idx="{{ loop.index0 }}" onclick="openPayslipModal(Number(this.getAttribute('data-idx')))" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;font-size:11px;font-weight:700;color:#0284c7;border-color:rgba(2,132,199,0.3);background:rgba(2,132,199,0.06)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                            <span>Payslip</span>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="12" style="text-align:center;padding:36px;color:#64748b">
+                        No active employee payroll records found for this period.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Official Corporate Sign-Off Section -->
+    <div class="sign-off-section" style="margin-top:32px;padding-top:20px;border-top:1.5px dashed #cbd5e1;display:grid;grid-template-columns:repeat(3, 1fr);gap:18px">
+        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center;background:#f8fafc">
+            <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:34px">Prepared By (Payroll Accountant)</div>
+            <div style="border-top:1px solid #94a3b8;padding-top:5px;font-size:11px;color:#334155;font-weight:600">Signature & Date</div>
+        </div>
+        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center;background:#f8fafc">
+            <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:34px">Audited By (Finance Director)</div>
+            <div style="border-top:1px solid #94a3b8;padding-top:5px;font-size:11px;color:#334155;font-weight:600">Signature & Date</div>
+        </div>
+        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center;background:#f8fafc">
+            <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:34px">Approved By (Managing Director)</div>
+            <div style="border-top:1px solid #94a3b8;padding-top:5px;font-size:11px;color:#334155;font-weight:600">Company Seal & Date</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Individual Employee Payslip Modal ── -->
+<div id="payslipModal" class="no-print" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:20px">
+    <div style="background:#fff;border-radius:20px;max-width:680px;width:100%;max-height:92vh;overflow-y:auto;padding:32px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.4);position:relative;color:#0f172a">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:2px solid #e2e8f0;padding-bottom:14px">
+            <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:42px;height:42px;border-radius:10px;background:#f8fafc;padding:3px;display:flex;align-items:center;justify-content:center;border:1px solid #e2e8f0">
+                    <img src="/static/img/logo.png?v=9.4.0" alt="Logo" style="width:100%;height:100%;object-fit:contain">
+                </div>
+                <div>
+                    <h3 style="font-size:1.15rem;font-weight:800;color:#0f172a;margin:0">OFFICIAL EMPLOYEE PAYSLIP</h3>
+                    <p style="font-size:.78rem;color:#64748b;margin:0">FaceAttend AI Enterprise Payroll Platform</p>
+                </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+                <button type="button" onclick="downloadPayslipPDF()" id="btnDownloadPayslipPDF" class="btn btn-primary btn-sm" style="display:flex;align-items:center;gap:6px;padding:8px 14px;font-weight:700;background:#0284c7">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                    <span>Download PDF</span>
+                </button>
+                <button type="button" onclick="printPayslipOnly()" class="btn btn-secondary btn-sm" style="display:flex;align-items:center;gap:6px;padding:8px 12px;font-weight:700">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    <span>Print</span>
+                </button>
+                <button type="button" onclick="closePayslipModal()" style="background:#f1f5f9;border:none;cursor:pointer;color:#64748b;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="payslipPrintableContent">
+            <!-- Employee Meta Grid -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:20px;font-size:12px">
+                <div>
+                    <div><strong>Employee Name:</strong> <span id="psEmpName">-</span></div>
+                    <div style="margin-top:4px"><strong>Employee Code:</strong> <span id="psEmpCode">-</span></div>
+                    <div style="margin-top:4px"><strong>Department:</strong> <span id="psDept">-</span></div>
+                    <div style="margin-top:4px"><strong>Designation / Position:</strong> <span id="psPos">-</span></div>
+                </div>
+                <div>
+                    <div><strong>Payroll Period:</strong> <span id="psPeriod">{{ formatted_month }}</span></div>
+                    <div style="margin-top:4px"><strong>Payment Basis:</strong> <span id="psPayType">-</span></div>
+                    <div style="margin-top:4px"><strong>Scheduled Work Hours:</strong> <span id="psSchedHrs">{{ summary.scheduled_work_hours }} hrs</span></div>
+                    <div style="margin-top:4px"><strong>Actual Logged Hours:</strong> <span id="psLoggedHrs">-</span></div>
+                </div>
+            </div>
+
+            <!-- Earnings & Deductions Split Tables -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+                <!-- Earnings Column -->
+                <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">
+                    <div style="background:#f1f5f9;padding:8px 12px;font-size:12px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0">EARNINGS</div>
+                    <div style="padding:12px;font-size:12px">
+                        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                            <span>Basic Pay / Rate:</span>
+                            <strong id="psBasePay">$0.00</strong>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                            <span>Overtime Pay (<span id="psOtHrs">0.0</span>h @ 1.5x):</span>
+                            <strong id="psOtPay" style="color:#0284c7">$0.00</strong>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:8px;border-top:1px dashed #cbd5e1;font-weight:700">
+                            <span>Gross Earnings:</span>
+                            <span id="psGrossPay" style="color:#0f172a">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deductions Column -->
+                <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">
+                    <div style="background:#f1f5f9;padding:8px 12px;font-size:12px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0">DEDUCTIONS</div>
+                    <div style="padding:12px;font-size:12px">
+                        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                            <span>Unexcused Absences (<span id="psAbsDays">0</span> days):</span>
+                            <strong id="psAbsDeduct" style="color:#ef4444">-$0.00</strong>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                            <span>Late Penalties (<span id="psLateMins">0</span>m):</span>
+                            <strong id="psLateDeduct" style="color:#ef4444">-$0.00</strong>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:8px;border-top:1px dashed #cbd5e1;font-weight:700">
+                            <span>Total Deductions:</span>
+                            <span id="psTotalDeduct" style="color:#ef4444">-$0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Net Salary Big Box -->
+            <div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:12px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;margin-bottom:28px">
+                <div>
+                    <div style="font-size:11px;font-weight:700;color:#047857;text-transform:uppercase">NET SALARY PAYABLE</div>
+                    <div style="font-size:11px;color:#065f46">Verified via Biometric Attendance Logs</div>
+                </div>
+                <div id="psNetPay" style="font-size:1.8rem;font-weight:800;color:#047857">$0.00</div>
+            </div>
+
+            <!-- Payslip Signatures -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px dashed #cbd5e1;padding-top:18px;margin-top:10px">
+                <div style="text-align:center">
+                    <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:30px">Employer / HR Authorized Signature</div>
+                    <div style="border-top:1px solid #94a3b8;padding-top:4px;font-size:11px;color:#334155">Signature & Stamp</div>
+                </div>
+                <div style="text-align:center">
+                    <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:30px">Employee Acknowledgment Signature</div>
+                    <div style="border-top:1px solid #94a3b8;padding-top:4px;font-size:11px;color:#334155">Signature & Date</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* ── Responsive & Crisp Fitting ── */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+}
+
+.report-table th, .report-table td {
+    white-space: nowrap;
+}
+
+/* ── Print Styles (A4 Landscape) ── */
+@media print {
+    .no-print, .sidebar, .topbar, .header, nav, aside { display: none !important; }
+    body, html, .main-content { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
+    .card, .print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+    .table-responsive { border: none !important; overflow: visible !important; }
+    .report-table { font-size: 10px !important; width: 100% !important; border-collapse: collapse !important; }
+    .report-table th { background: #f1f5f9 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; padding: 4px 5px !important; }
+    .report-table td { border: 1px solid #cbd5e1 !important; padding: 4px 5px !important; color: #0f172a !important; }
+    .sign-off-section { page-break-inside: avoid; border-top: 1px solid #000 !important; margin-top: 20px !important; }
+    @page { size: A4 landscape; margin: 8mm; }
+}
+</style>
+
+<script id="payrollDataJson" type="application/json">
+{{ payroll_rows_json | safe }}
+</script>
+
+<script>
+const PAYROLL_DATA = JSON.parse(document.getElementById('payrollDataJson').textContent || '[]');
+
+function openPayslipModal(index) {
+    const row = PAYROLL_DATA[index];
+    if (!row) return;
+
+    document.getElementById('psEmpName').textContent = row.employee.full_name;
+    document.getElementById('psEmpCode').textContent = row.employee.employee_code || 'EMP';
+    document.getElementById('psDept').textContent = row.employee.department || 'General';
+    document.getElementById('psPos').textContent = row.employee.position || 'Staff';
+    document.getElementById('psPayType').textContent = (row.employee.pay_type || 'Monthly').toUpperCase();
+    document.getElementById('psLoggedHrs').textContent = row.total_hours.toFixed(1) + ' hrs';
+
+    document.getElementById('psBasePay').textContent = '$' + row.base_salary_amount.toFixed(2);
+    document.getElementById('psOtHrs').textContent = row.overtime_hours.toFixed(1);
+    document.getElementById('psOtPay').textContent = '+$' + row.overtime_pay.toFixed(2);
+    document.getElementById('psGrossPay').textContent = '$' + row.gross_pay.toFixed(2);
+
+    document.getElementById('psAbsDays').textContent = row.absent_days;
+    document.getElementById('psAbsDeduct').textContent = '-$' + row.absence_deduction.toFixed(2);
+    document.getElementById('psLateMins').textContent = row.late_minutes;
+    document.getElementById('psLateDeduct').textContent = '-$' + row.late_deduction.toFixed(2);
+    document.getElementById('psTotalDeduct').textContent = '-$' + row.deductions.toFixed(2);
+
+    document.getElementById('psNetPay').textContent = '$' + row.net_pay.toFixed(2);
+
+    document.getElementById('payslipModal').style.display = 'flex';
+}
+
+function closePayslipModal() {
+    document.getElementById('payslipModal').style.display = 'none';
+}
+
+function exportPayrollPDF() {
+    const btn = document.getElementById('btnExportPayrollPDF');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `
+        <svg class="animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
+        <span>Generating PDF...</span>
+    `;
+    btn.disabled = true;
+
+    const element = document.getElementById('payrollReportDoc');
+    const opt = {
+        margin:       [8, 8, 8, 8],
+        filename:     'Master_Payroll_Register_{{ selected_month }}.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true, logging: false },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    };
+
+    html2pdf().set(opt).from(element).save().then(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }).catch(err => {
+        console.error('PDF Generation Error:', err);
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        alert('PDF generated or printing fallback activated. Opening print preview.');
+        window.print();
+    });
+}
+
+function downloadPayslipPDF() {
+    const btn = document.getElementById('btnDownloadPayslipPDF');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `<span>Generating...</span>`;
+    btn.disabled = true;
+
+    const empName = document.getElementById('psEmpName').textContent.replace(/\s+/g, '_');
+    const element = document.getElementById('payslipPrintableContent');
+    const opt = {
+        margin:       [10, 10, 10, 10],
+        filename:     `Payslip_${empName}_{{ selected_month }}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true, logging: false },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+
+    html2pdf().set(opt).from(element).save().then(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }).catch(err => {
+        console.error('Payslip PDF Error:', err);
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        printPayslipOnly();
+    });
+}
+
+function printPayslipOnly() {
+    const content = document.getElementById('payslipPrintableContent').innerHTML;
+    const printWindow = window.open('', '_blank', 'width=800,height=700');
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Employee Payslip - FaceAttend AI</title>
+            <style>
+                body { font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: #0f172a; padding: 25px; margin: 0; }
+                * { box-sizing: border-box; }
+                @page { size: A4 portrait; margin: 15mm; }
+            </style>
+        </head>
+        <body onload="window.print();window.close();">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;border-bottom:2px solid #0f172a;padding-bottom:12px">
+                <div style="width:40px;height:40px"><img src="/static/img/logo.png" style="width:100%;height:100%;object-fit:contain"></div>
+                <div>
+                    <h2 style="margin:0;font-size:18px">FACEATTEND AI — OFFICIAL EMPLOYEE PAYSLIP</h2>
+                    <div style="font-size:11px;color:#64748b">Enterprise Biometric Time & Attendance System</div>
+                </div>
+            </div>
+            ${content}
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+}
+</script>
+{% endblock %}

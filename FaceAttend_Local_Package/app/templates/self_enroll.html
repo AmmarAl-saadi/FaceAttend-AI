@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Employee Face ID Enrollment</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --bg-base: #0B5497;
+            --surface: #ffffff;
+            --surface-glass: rgba(255, 255, 255, 0.95);
+            --primary: #0B5497;
+            --primary-light: #1668b5;
+            --accent: #00e5ff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #072a4d 0%, #0B5497 50%, #094073 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            color: var(--text-main);
+        }
+
+        .enroll-container {
+            width: 100%;
+            max-width: 460px;
+            background: var(--surface-glass);
+            backdrop-filter: blur(20px);
+            border-radius: 28px;
+            padding: 28px 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(11, 84, 151, 0.08);
+            color: var(--primary);
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .title {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 14px;
+            border: 1.5px solid var(--border);
+            background: #fff;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(11, 84, 151, 0.12);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px 20px;
+            border-radius: 14px;
+            font-size: 0.98rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(11, 84, 151, 0.35);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            transform: translateY(-1px);
+        }
+
+        /* Camera & Face ID Stage */
+        #camera-stage { display: none; flex-direction: column; align-items: center; }
+
+        .camera-wrapper {
+            position: relative; width: 270px; height: 270px; border-radius: 50%;
+            overflow: hidden; background: #0a0a0a; margin: 0 auto 20px;
+            box-shadow: 0 0 0 5px rgba(11,84,151,0.18), 0 8px 30px rgba(0,0,0,0.3);
+            transition: box-shadow 0.2s;
+        }
+        .camera-video {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; transform: scaleX(-1);
+        }
+        .snap-preview-img {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; display: none;
+        }
+        .camera-canvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            transform: scaleX(-1); pointer-events: none;
+        }
+        .guide-ring {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            border-radius: 50%; border: 3px dashed rgba(255,255,255,0.5); pointer-events: none;
+        }
+        /* Direction arrow overlay for HTTP snap mode */
+        .dir-overlay {
+            position: absolute; inset: 0; display: none;
+            align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.45); border-radius: 50%;
+        }
+        .dir-overlay svg {
+            width: 80px; height: 80px; color: #fff;
+            filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5));
+            animation: arrowPulse 0.9s ease-in-out infinite alternate;
+        }
+        @keyframes arrowPulse { from { opacity:0.6; transform:scale(0.9); } to { opacity:1; transform:scale(1.1); } }
+        .camera-wrapper.success-flash {
+            box-shadow: 0 0 0 8px var(--success), 0 0 40px rgba(16,185,129,0.5);
+        }
+
+        /* 5-Angle Steps Indicator */
+        .angle-steps {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .step-pill {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .step-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            transition: all 0.3s ease;
+        }
+
+        .step-pill.active .step-dot {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 0 0 4px rgba(11, 84, 151, 0.25);
+            transform: scale(1.1);
+        }
+
+        .step-pill.done .step-dot {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .instruction-box {
+            text-align: center;
+            margin-bottom: 18px;
+            min-height: 52px;
+        }
+
+        .instruction-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .instruction-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Loading / Success State */
+        #result-stage {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(11, 84, 151, 0.15);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .success-circle {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 18px;
+        }
+
+        .success-circle svg {
+            width: 36px;
+            height: 36px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="enroll-container">
+    <!-- Stage 1: Employee Information -->
+    <div id="info-stage">
+        <div class="header">
+            <div class="brand-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                FaceAttend Biometrics
+            </div>
+            <h1 class="title">Employee Face ID Setup</h1>
+            <p class="subtitle">Please enter your basic information before scanning your 5 face angles.</p>
+        </div>
+
+        <form id="info-form" onsubmit="startFaceScan(event)">
+            <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input type="text" id="full_name" class="form-input" placeholder="e.g. John Doe" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Department</label>
+                <input type="text" id="department" class="form-input" placeholder="e.g. Engineering, Operations, Sales" value="{{ default_department or '' }}">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Position / Title (Optional)</label>
+                <input type="text" id="position" class="form-input" placeholder="e.g. Senior Specialist">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: 24px">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:18px;height:18px"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+                Begin 5-Angle Face Scan
+            </button>
+
+            <!-- SSL bypass tip for mobile users -->
+            <div style="margin-top:16px;padding:11px 14px;background:rgba(11,84,151,0.06);border:1px solid rgba(11,84,151,0.15);border-radius:12px;font-size:0.78rem;color:#475569;line-height:1.5;text-align:center">
+                <strong style="color:var(--primary)">First time opening this link?</strong><br>
+                If your browser shows a security notice, tap <strong>Advanced</strong> then <strong>Visit Site</strong> to continue. This is a private internal network — it is safe.
+            </div>
+        </form>
+    </div>
+
+
+    <!-- Stage 2: 5-Angle Face ID Camera Scan -->
+    <div id="camera-stage">
+        <div class="header" style="margin-bottom:14px">
+            <div class="brand-badge">Face ID Scanner</div>
+            <h2 class="title" style="font-size:1.25rem">Biometric Enrollment</h2>
+        </div>
+
+        <!-- 5 Angle Pills -->
+        <div class="angle-steps">
+            <div class="step-pill active" id="pill-center">
+                <div class="step-dot">1</div>
+                <span>Front</span>
+            </div>
+            <div class="step-pill" id="pill-left">
+                <div class="step-dot">2</div>
+                <span>Left</span>
+            </div>
+            <div class="step-pill" id="pill-right">
+                <div class="step-dot">3</div>
+                <span>Right</span>
+            </div>
+            <div class="step-pill" id="pill-up">
+                <div class="step-dot">4</div>
+                <span>Up</span>
+            </div>
+            <div class="step-pill" id="pill-down">
+                <div class="step-dot">5</div>
+                <span>Down</span>
+            </div>
+        </div>
+
+        <div class="camera-wrapper" id="cameraWrapper">
+            <video id="webcam" class="camera-video" playsinline autoplay muted></video>
+            <img id="snapPreviewImg" class="snap-preview-img" alt="captured">
+            <canvas id="meshCanvas" class="camera-canvas"></canvas>
+            <div class="guide-ring"></div>
+            <!-- Direction arrows injected by JS in HTTP snap mode -->
+            <div class="dir-overlay" id="dirOverlay"></div>
+        </div>
+
+        <div class="instruction-box">
+            <div class="instruction-title" id="instTitle">Look Directly at Camera</div>
+            <p class="instruction-desc" id="instDesc">Position your face inside the circle and hold still.</p>
+        </div>
+
+        <!-- Live mode hint (hidden in HTTP mode) -->
+        <div id="liveHint" style="display:none;background:rgba(11,84,151,0.07);border:1px solid rgba(11,84,151,0.18);border-radius:10px;padding:9px 14px;font-size:0.8rem;color:var(--primary);text-align:center;margin-bottom:10px;width:100%">
+            Camera active - hold the pose and it will capture automatically.
+        </div>
+
+        <!-- Snap button (HTTP mode only, hidden in live mode) -->
+        <input type="file" id="nativeCameraInput" accept="image/*" capture="user" style="display:none" onchange="handleNativePhotoCapture(event)">
+        <button type="button" class="btn btn-primary" id="btnSnapAngle" onclick="triggerPhotoCapture()" style="margin-top:4px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><circle cx="12" cy="12" r="3"/><path d="M19 21H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2z"/></svg>
+            Capture Photo
+        </button>
+    </div>
+
+    <!-- Stage 3: Upload & Verification Result -->
+    <div id="result-stage">
+        <div id="uploading-state">
+            <div class="spinner"></div>
+            <h2 class="title" style="font-size:1.3rem;margin-bottom:8px">Processing Biometrics...</h2>
+            <p class="subtitle">Extracting deep neural embeddings across all 5 angles and saving your employee profile.</p>
+        </div>
+
+        <div id="completed-state" style="display:none">
+            <div class="success-circle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <h2 class="title" style="font-size:1.35rem;margin-bottom:8px">Enrollment Complete!</h2>
+            <p class="subtitle" id="successMsg" style="margin-bottom:24px">Your employee profile and 5 biometric angle vectors are now active in the system.</p>
+            <div style="background:#f1f5f9;border-radius:14px;padding:14px;font-size:0.85rem;color:var(--text-main);margin-bottom:20px;text-align:left">
+                <div><strong>Employee:</strong> <span id="resEmpName">-</span></div>
+                <div style="margin-top:4px"><strong>Face Vectors:</strong> <span style="color:var(--success);font-weight:700">5 High-Precision Angles Cached</span></div>
+            </div>
+            <p style="font-size:0.8rem;color:var(--text-muted)">You can now safely close this browser window.</p>
+        </div>
+
+        <div id="error-state" style="display:none">
+            <div class="success-circle" style="background:rgba(239,68,68,0.12);color:var(--error)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <h2 class="title" style="font-size:1.35rem;color:var(--error);margin-bottom:8px">Enrollment Failed</h2>
+            <p class="subtitle" id="errorMsg" style="margin-bottom:20px">Unable to process face vectors.</p>
+            <button class="btn btn-primary" onclick="location.reload()">Try Again</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ENROLL_TOKEN = "{{ token }}";
+
+    // Direction arrow SVGs for HTTP snap mode
+    const ARROWS = {
+        left:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+        right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+        up:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
+        down:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>'
+    };
+    
+    const steps = [
+        { id: 'center', title: 'Look Directly at Camera',  desc: 'Hold your head straight and level with the screen.',    arrow: null },
+        { id: 'left',   title: 'Turn Your Head Left',       desc: 'Slowly rotate your head about 20 degrees to your left.',  arrow: 'left' },
+        { id: 'right',  title: 'Turn Your Head Right',      desc: 'Slowly rotate your head about 20 degrees to your right.', arrow: 'right' },
+        { id: 'up',     title: 'Tilt Your Chin Up',         desc: 'Gently tilt your chin upwards.',                         arrow: 'up' },
+        { id: 'down',   title: 'Tilt Your Chin Down',       desc: 'Gently tilt your chin downwards.',                       arrow: 'down' }
+    ];
+
+    let currentStepIdx = 0;
+    let capturedFrames = [];
+    let isCapturing = false;
+    let isHttpMobileFallback = false;
+    let camera = null;
+    let faceMesh = null;
+
+    const videoEl      = document.getElementById('webcam');
+    const canvasEl     = document.getElementById('meshCanvas');
+    const canvasCtx    = canvasEl.getContext('2d');
+    const cameraWrapper= document.getElementById('cameraWrapper');
+    const instTitle    = document.getElementById('instTitle');
+    const instDesc     = document.getElementById('instDesc');
+    const dirOverlay   = document.getElementById('dirOverlay');
+    const snapPreviewEl= document.getElementById('snapPreviewImg');
+
+    function startFaceScan(e) {
+        e.preventDefault();
+        const name = document.getElementById('full_name').value.trim();
+        if (!name) return;
+        document.getElementById('info-stage').style.display = 'none';
+        document.getElementById('camera-stage').style.display = 'flex';
+        initFaceMeshAndCamera();
+    }
+
+    function updateStepUI() {
+        if (currentStepIdx >= steps.length) return;
+        const current = steps[currentStepIdx];
+        instTitle.textContent = current.title;
+        instDesc.textContent  = current.desc;
+
+        steps.forEach((s, idx) => {
+            const pill = document.getElementById('pill-' + s.id);
+            if (pill) {
+                pill.classList.remove('active', 'done');
+                if (idx < currentStepIdx) {
+                    pill.classList.add('done');
+                    pill.querySelector('.step-dot').textContent = '\u2713';
+                } else if (idx === currentStepIdx) {
+                    pill.classList.add('active');
+                }
+            }
+        });
+
+        // Inject animated direction arrow for HTTP snap mode
+        if (isHttpMobileFallback) {
+            const arrowKey = steps[currentStepIdx].arrow;
+            if (arrowKey && ARROWS[arrowKey]) {
+                dirOverlay.innerHTML = ARROWS[arrowKey];
+                dirOverlay.style.display = 'flex';
+            } else {
+                dirOverlay.style.display = 'none';
+            }
+        }
+    }
+
+    async function initFaceMeshAndCamera() {
+        updateStepUI();
+
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 640 } },
+                    audio: false
+                });
+                videoEl.srcObject = stream;
+                await videoEl.play();
+
+                try {
+                    faceMesh = new FaceMesh({ locateFile: (file) => 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/' + file });
+                    faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+                    faceMesh.onResults(onFaceResults);
+                    camera = new Camera(videoEl, {
+                        onFrame: async () => { if (faceMesh) await faceMesh.send({ image: videoEl }); },
+                        width: 640, height: 640
+                    });
+                    await camera.start();
+                } catch (meshErr) {
+                    console.warn('MediaPipe unavailable, live manual capture mode:', meshErr);
+                }
+
+                // Live HTTPS mode — hide snap btn, show hint, hide arrow overlay
+                videoEl.style.display = 'block';
+                document.getElementById('btnSnapAngle').style.display = 'none';
+                document.getElementById('liveHint').style.display = 'block';
+                dirOverlay.style.display = 'none';
+                return;
+            } catch (err) {
+                console.warn('getUserMedia blocked (HTTP mode):', err.message);
+            }
+        }
+
+        // HTTP Snap Mode — no live stream available
+        isHttpMobileFallback = true;
+        videoEl.style.display = 'none';
+        cameraWrapper.style.background = '#111827';
+        document.getElementById('btnSnapAngle').style.display = 'flex';
+        document.getElementById('liveHint').style.display = 'none';
+        updateStepUI(); // re-run to inject first arrow (no arrow for 'center')
+    }
+
+    function triggerPhotoCapture() {
+        if (!isHttpMobileFallback && videoEl.srcObject) {
+            captureCurrentAngle();
+        } else {
+            const input = document.getElementById('nativeCameraInput');
+            input.value = '';
+            input.click();
+        }
+    }
+
+    function handleNativePhotoCapture(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const snapBtn = document.getElementById('btnSnapAngle');
+        snapBtn.disabled = true;
+        snapBtn.textContent = 'Processing...';
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const MAX_SIZE = 400;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > MAX_SIZE) {
+                        height *= MAX_SIZE / width;
+                        width = MAX_SIZE;
+                    }
+                } else {
+                    if (height > MAX_SIZE) {
+                        width *= MAX_SIZE / height;
+                        height = MAX_SIZE;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const b64 = canvas.toDataURL('image/jpeg', 0.85);
+                capturedFrames.push(b64);
+
+                // Show captured photo as circular preview
+                snapPreviewEl.src = b64;
+                snapPreviewEl.style.display = 'block';
+                dirOverlay.style.display = 'none';
+
+                // Green flash ring
+                cameraWrapper.classList.add('success-flash');
+                setTimeout(() => cameraWrapper.classList.remove('success-flash'), 600);
+
+                currentStepIdx++;
+                if (currentStepIdx < steps.length) {
+                    // Hold preview 900ms then transition to next angle instruction
+                    setTimeout(() => {
+                        snapPreviewEl.style.display = 'none';
+                        cameraWrapper.style.background = '#111827';
+                        updateStepUI();
+                        snapBtn.disabled = false;
+                        snapBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><circle cx="12" cy="12" r="3"/><path d="M19 21H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2z"/></svg> Capture Photo';
+                    }, 900);
+                } else {
+                    finishAndUpload();
+                }
+            };
+            img.src = evt.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function captureCurrentAngle() {
+        if (isCapturing || currentStepIdx >= steps.length) return;
+        isCapturing = true;
+
+        cameraWrapper.classList.add('success-flash');
+
+        let width = videoEl.videoWidth || 640;
+        let height = videoEl.videoHeight || 640;
+        const MAX_SIZE = 400;
+
+        if (width > height) {
+            if (width > MAX_SIZE) {
+                height *= MAX_SIZE / width;
+                width = MAX_SIZE;
+            }
+        } else {
+            if (height > MAX_SIZE) {
+                width *= MAX_SIZE / height;
+                height = MAX_SIZE;
+            }
+        }
+
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = width;
+        tempCanvas.height = height;
+        const ctx = tempCanvas.getContext('2d');
+        ctx.translate(tempCanvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoEl, 0, 0, tempCanvas.width, tempCanvas.height);
+        
+        capturedFrames.push(tempCanvas.toDataURL('image/jpeg', 0.85));
+
+        setTimeout(() => {
+            cameraWrapper.classList.remove('success-flash');
+            currentStepIdx++;
+            if (currentStepIdx < steps.length) { updateStepUI(); isCapturing = false; }
+            else { finishAndUpload(); }
+        }, 500);
+    }
+
+    function onFaceResults(results) {
+        if (canvasEl.width !== videoEl.videoWidth) {
+            canvasEl.width  = videoEl.videoWidth  || 640;
+            canvasEl.height = videoEl.videoHeight || 640;
+        }
+        canvasCtx.save();
+        canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        if (currentStepIdx >= steps.length || isCapturing) { canvasCtx.restore(); return; }
+
+        if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+            const lm = results.multiFaceLandmarks[0];
+            const nose = lm[1], lc = lm[234], rc = lm[454], top = lm[10], chin = lm[152];
+            const fw = Math.abs(rc.x - lc.x), fh = Math.abs(chin.y - top.y);
+            if (fw < 0.15 || fh < 0.15) { canvasCtx.restore(); return; }
+
+            const yaw   = (nose.x - lc.x) / fw;
+            const pitch = (nose.y - top.y) / fh;
+            const id    = steps[currentStepIdx].id;
+            let hit = false;
+            if (id === 'center' && yaw > 0.44 && yaw < 0.56 && pitch > 0.44 && pitch < 0.56) hit = true;
+            if (id === 'left'   && yaw > 0.62) hit = true;
+            if (id === 'right'  && yaw < 0.38) hit = true;
+            if (id === 'up'     && pitch < 0.38) hit = true;
+            if (id === 'down'   && pitch > 0.62) hit = true;
+            if (hit) captureCurrentAngle();
+        }
+        canvasCtx.restore();
+    }
+
+    async function finishAndUpload() {
+        if (camera && camera.stop) { try { camera.stop(); } catch(e){} }
+        if (videoEl.srcObject) { videoEl.srcObject.getTracks().forEach(t => t.stop()); }
+
+        document.getElementById('camera-stage').style.display = 'none';
+        document.getElementById('result-stage').style.display = 'flex';
+
+        const payload = {
+            full_name:  document.getElementById('full_name').value.trim(),
+            department: document.getElementById('department').value.trim() || 'General',
+            position:   document.getElementById('position').value.trim() || null,
+            frames: capturedFrames
+        };
+
+        try {
+            const res  = await fetch('/api/self-enroll/' + ENROLL_TOKEN, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            document.getElementById('uploading-state').style.display = 'none';
+
+            if (res.ok && data.status === 'success') {
+                document.getElementById('completed-state').style.display = 'block';
+                document.getElementById('resEmpName').textContent = payload.full_name;
+                document.getElementById('successMsg').textContent = data.message || 'Your employee profile is now active in the system.';
+            } else {
+                document.getElementById('error-state').style.display = 'block';
+                document.getElementById('errorMsg').textContent = data.detail || data.message || 'Failed to process face data.';
+            }
+        } catch (err) {
+            document.getElementById('uploading-state').style.display = 'none';
+            document.getElementById('error-state').style.display = 'block';
+            document.getElementById('errorMsg').textContent = 'Network error: Unable to communicate with the biometric server.';
+        }
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+    "include": ["."],
+    "extraPaths": [
+        ".",
+        "venv/Lib/site-packages"
+    ],
+    "pythonVersion": "3.13",
+    "reportMissingImports": "none",
+    "reportMissingModuleSource": "none"
+}

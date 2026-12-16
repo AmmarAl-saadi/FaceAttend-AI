@@ -1,0 +1,166 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if guest %}Edit VIP Guest{% else %}Register VIP Guest{% endif %}{% endblock %}
+{% block page_title %}{% if guest %}Edit {{ guest.full_name }}{% else %}New VIP Guest Registration{% endif %}{% endblock %}
+
+{% block content %}
+<style>
+.prop-pill { display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; font-weight:700; font-size:.88rem; transition:all .2s; }
+.prop-pill-active { background:#0b5497; color:#fff; }
+.prop-pill-inactive { background:transparent; color:var(--text-muted); }
+.field-hidden { display:none; }
+.field-visible { display:block; }
+</style>
+
+<div style="max-width:800px;margin:0 auto">
+    <div class="card">
+        <form method="POST" action="{% if guest %}/hospitality/guests/{{ guest.id }}/edit{% else %}/hospitality/guests/create{% endif %}" enctype="multipart/form-data">
+            <!-- Property Type Selector -->
+            <div style="margin-bottom:18px">
+                <label style="font-weight:700;font-size:.85rem;margin-bottom:8px;display:block">Establishment / Hospitality Type *</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#f8fafc;padding:6px;border-radius:12px;border:1px solid #e2e8f0">
+                    <label id="btnPropRestaurant" class="prop-pill {% if not guest or guest.property_type != 'hotel' %}prop-pill-active{% else %}prop-pill-inactive{% endif %}">
+                        <input type="radio" name="property_type" value="restaurant" {% if not guest or guest.property_type != 'hotel' %}checked{% endif %} onchange="togglePropertyFields('restaurant')" style="display:none">
+                        Restaurant / Lounge
+                    </label>
+                    <label id="btnPropHotel" class="prop-pill {% if guest and guest.property_type == 'hotel' %}prop-pill-active{% else %}prop-pill-inactive{% endif %}">
+                        <input type="radio" name="property_type" value="hotel" {% if guest and guest.property_type == 'hotel' %}checked{% endif %} onchange="togglePropertyFields('hotel')" style="display:none">
+                        Hotel / Resort
+                    </label>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Full Name *</label>
+                    <input type="text" name="full_name" value="{{ guest.full_name if guest else '' }}" class="form-control" style="width:100%" required placeholder="e.g. Alexander Wright">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">VIP Level Tier</label>
+                    <select name="vip_level" class="form-control" style="width:100%">
+                        <option value="bronze" {% if guest and guest.vip_level == 'bronze' %}selected{% endif %}>Bronze VIP</option>
+                        <option value="silver" {% if guest and guest.vip_level == 'silver' %}selected{% endif %}>Silver VIP</option>
+                        <option value="gold" {% if not guest or guest.vip_level == 'gold' %}selected{% endif %}>Gold VIP</option>
+                        <option value="platinum" {% if guest and guest.vip_level == 'platinum' %}selected{% endif %}>Platinum VIP</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Phone / WhatsApp</label>
+                    <input type="text" name="phone" value="{{ guest.phone if guest else '' }}" class="form-control" style="width:100%" placeholder="+1 (555) 000-0000">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Email Address</label>
+                    <input type="email" name="email" value="{{ guest.email if guest else '' }}" class="form-control" style="width:100%" placeholder="guest@example.com">
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                <div class="form-group" id="groupTable">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Preferred Table / Seating Area</label>
+                    <input type="text" name="preferred_table" value="{{ guest.preferred_table if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Window Booth #4 / VIP Table 05">
+                </div>
+
+                <div class="form-group {% if guest and guest.property_type == 'hotel' %}field-visible{% else %}field-hidden{% endif %}" id="groupRoom">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Preferred Room / Suite / Floor</label>
+                    <input type="text" name="preferred_room_type" value="{{ guest.preferred_room_type if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Presidential Suite / Ocean View High Floor">
+                </div>
+
+                <div class="form-group">
+                    <label id="formLabelDietary" style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">{% if guest and guest.property_type == 'hotel' %}Room Amenities & Special Requests{% else %}Dietary Restrictions & Favorite Foods{% endif %}</label>
+                    <input type="text" name="dietary_restrictions" value="{{ guest.dietary_restrictions if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Gluten-free, medium-rare steak, extra pillows">
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                <div class="form-group">
+                    <label id="formLabelBeverage" style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">{% if guest and guest.property_type == 'hotel' %}Welcome Drink & Minibar Choice{% else %}Favorite Beverage / Drink Choice{% endif %}</label>
+                    <input type="text" name="beverage_preferences" value="{{ guest.beverage_preferences if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Sparkling water with lemon, Double Espresso">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Accompanying People / Linked Guests</label>
+                    <input type="text" name="linked_guests" value="{{ guest.linked_guests if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Wife (Sarah), Brother (Omar), Assistant (David)">
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Favorite Dishes & Gastronomic Choices</label>
+                    <input type="text" name="favorite_dishes" value="{{ guest.favorite_dishes if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Wagyu Ribeye (Medium), Truffle Fries, Sea Bass">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block;color:#ef4444"><span style="margin-right:4px">●</span> Critical Allergies & Medical Restrictions</label>
+                    <input type="text" name="allergies" value="{{ guest.allergies if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Peanuts, Shellfish, Gluten, Dairy">
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Seating & Atmosphere Preference</label>
+                    <input type="text" name="seating_preference" value="{{ guest.seating_preference if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Quiet corner, window view, away from kitchen draft">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Special Dates (Birthday / Anniversary)</label>
+                    <input type="text" name="special_dates" value="{{ guest.special_dates if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Birthday: Oct 12, Anniversary: May 20">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:18px">
+                <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block;color:#0b5497">Receptionist VIP Greeting Guidance Protocol</label>
+                <input type="text" name="greeting_guide" value="{{ guest.greeting_guide if guest else '' }}" class="form-control" style="width:100%" placeholder="e.g. Greet warmly as 'Sheikh Ali', escort immediately to Table 16 and pour still water with lemon.">
+            </div>
+
+            <div class="form-group" style="margin-bottom:18px">
+                <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Hospitality Notes & Concierge Memory</label>
+                <textarea name="notes" class="form-control" style="width:100%;height:80px" placeholder="e.g. Celebrated anniversary last time, loved fireplace view, always greet with warm towel.">{{ guest.notes if guest else '' }}</textarea>
+            </div>
+
+            <script>
+            function togglePropertyFields(type) {
+                const groupTable = document.getElementById('groupTable');
+                const groupRoom = document.getElementById('groupRoom');
+                const labelDiet = document.getElementById('formLabelDietary');
+                const labelBev = document.getElementById('formLabelBeverage');
+                const btnRest = document.getElementById('btnPropRestaurant');
+                const btnHotel = document.getElementById('btnPropHotel');
+
+                if (type === 'hotel') {
+                    if (groupTable) groupTable.style.display = 'none';
+                    if (groupRoom) groupRoom.style.display = 'block';
+                    if (labelDiet) labelDiet.innerText = 'Room Amenities & Special Requests';
+                    if (labelBev) labelBev.innerText = 'Welcome Drink & Minibar Choice';
+                    if (btnHotel) btnHotel.className = 'prop-pill prop-pill-active';
+                    if (btnRest) btnRest.className = 'prop-pill prop-pill-inactive';
+                } else {
+                    if (groupTable) groupTable.style.display = 'block';
+                    if (groupRoom) groupRoom.style.display = 'none';
+                    if (labelDiet) labelDiet.innerText = 'Dietary Restrictions & Favorite Foods';
+                    if (labelBev) labelBev.innerText = 'Favorite Beverage / Drink Choice';
+                    if (btnRest) btnRest.className = 'prop-pill prop-pill-active';
+                    if (btnHotel) btnHotel.className = 'prop-pill prop-pill-inactive';
+                }
+            }
+            </script>
+
+            <div class="form-group" style="margin-bottom:24px">
+                <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">VIP Photo (For Biometric Recognition)</label>
+                <input type="file" name="photo" class="form-control" accept="image/*" style="width:100%">
+                <small style="color:var(--text-muted);display:block;margin-top:6px">
+                    <strong>AI Multi-Angle Synthesis Active:</strong> 1 uploaded image automatically computes left/right profiles, head tilts, and lighting variations so your VIP is instantly recognized from any walking direction!
+                </small>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:12px">
+                <a href="/hospitality/guests" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary" style="background:#f59e0b;border-color:#f59e0b">Save VIP Profile</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

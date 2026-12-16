@@ -1,0 +1,82 @@
+{% extends "layouts/app.html" %}
+{% block title %}VIP Guest Profiles{% endblock %}
+{% block page_title %}Hospitality VIP Directory{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+    <span style="font-size:.9rem;color:var(--text-secondary)">Total VIPs: <strong style="color:var(--text-primary)">{{ guests|length }}</strong></span>
+    <a href="/hospitality/guests/create" class="btn btn-primary" style="background:#f59e0b;border-color:#f59e0b">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Register VIP Guest
+    </a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table" style="width:100%">
+            <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>VIP Name</th>
+                    <th>VIP Tier</th>
+                    <th>Visits</th>
+                    <th>Preferred Table</th>
+                    <th>Dietary Preferences / Notes</th>
+                    <th>Last Visit</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for guest in guests %}
+                <tr>
+                    <td>
+                        <div style="width:42px;height:42px;border-radius:50%;overflow:hidden;background:#000;border:2px solid {{ guest.vip_badge_color() }};display:flex;align-items:center;justify-content:center">
+                            {% if guest.photo_path %}
+                            <img src="/{{ guest.photo_path }}" style="width:100%;height:100%;object-fit:cover" alt="vip">
+                            {% else %}
+                            <span style="font-weight:700;color:var(--accent)">{{ guest.full_name[0] | upper }}</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div style="font-weight:700;color:var(--text-primary)">{{ guest.full_name }}</div>
+                        <div style="font-size:.75rem;color:var(--text-muted)">{{ guest.phone or guest.email or 'VIP Guest' }}</div>
+                    </td>
+                    <td>
+                        <span class="badge" style="background:{{ guest.vip_badge_color() }}22;color:{{ guest.vip_badge_color() }};border:1px solid {{ guest.vip_badge_color() }}55">
+                            {{ guest.vip_label() }}
+                        </span>
+                    </td>
+                    <td style="font-weight:800;color:#f59e0b;font-size:1.05rem">{{ guest.total_visits }}</td>
+                    <td><strong style="color:var(--text-primary)">{{ guest.preferred_table or 'Any Table' }}</strong></td>
+                    <td style="max-width:250px">
+                        <span style="font-size:.82rem;color:var(--text-secondary)">{{ guest.dietary_restrictions or guest.notes or 'None' }}</span>
+                    </td>
+                    <td style="font-size:.82rem;color:var(--text-muted)">
+                        {{ guest.last_seen_at.strftime('%Y-%m-%d %I:%M %p') if guest.last_seen_at else 'Never' }}
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:6px">
+                            <a href="/hospitality/guests/{{ guest.id }}/edit" class="btn btn-secondary btn-sm" title="Edit VIP">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </a>
+                            <form method="POST" action="/hospitality/guests/{{ guest.id }}/delete" onsubmit="return confirm('Delete VIP profile {{ guest.full_name }}?');" style="display:inline">
+                                <button type="submit" class="btn btn-secondary btn-sm" style="color:var(--danger)" title="Delete">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align:center;padding:48px;color:var(--text-muted)">
+                        No VIP guests registered yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

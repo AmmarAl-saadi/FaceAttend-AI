@@ -1,0 +1,82 @@
+{% extends "layouts/app.html" %}
+{% block title %}Daily Attendance Audit{% endblock %}
+{% block page_title %}Daily Attendance Summary{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:24px">
+    <form method="GET" action="/attendance/daily" style="display:flex;gap:16px;align-items:flex-end">
+        <div class="form-group" style="flex:1;max-width:240px;margin-bottom:0">
+            <label style="font-weight:600;font-size:.82rem;margin-bottom:4px;display:block">Select Audit Date</label>
+            <input type="date" name="date" value="{{ selected_date }}" class="form-control" style="width:100%" onchange="this.form.submit()">
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding:10px 20px;height:42px">View Day Audit</button>
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table" style="width:100%">
+            <thead>
+                <tr>
+                    <th>Employee Name</th>
+                    <th>Department</th>
+                    <th>Shift</th>
+                    <th>First In</th>
+                    <th>Last Out</th>
+                    <th>Hours Worked</th>
+                    <th>Late Duration</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary %}
+                <tr>
+                    <td style="display:flex;align-items:center;gap:10px">
+                        <div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;color:var(--accent)">
+                            {{ row.initials }}
+                        </div>
+                        <div>
+                            <div style="font-weight:600;color:var(--text-primary)">{{ row.full_name }}</div>
+                            <div style="font-size:.75rem;color:var(--text-muted)">{{ row.employee_code or '-' }}</div>
+                        </div>
+                    </td>
+                    <td>{{ row.department or '-' }}</td>
+                    <td>{{ row.shift_name or 'Default (09:00 - 17:00)' }}</td>
+                    <td style="font-family:monospace;font-weight:600;color:var(--success)">
+                        {{ row.check_in_time.strftime('%I:%M %p') if row.check_in_time else '—' }}
+                    </td>
+                    <td style="font-family:monospace;font-weight:600;color:var(--warning)">
+                        {{ row.check_out_time.strftime('%I:%M %p') if row.check_out_time else '—' }}
+                    </td>
+                    <td style="font-weight:700">{{ row.hours_worked }} hrs</td>
+                    <td>
+                        {% if row.is_late %}
+                        <span style="color:#ef4444;font-weight:600">{{ row.minutes_late }} min late</span>
+                        {% else %}
+                        <span style="color:var(--success)">On Time</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if row.status == 'present' %}
+                        <span class="badge badge-checkin">Present</span>
+                        {% elif row.status == 'late' %}
+                        <span class="badge" style="background:rgba(245,158,11,0.15);color:#f59e0b">Late Arrival</span>
+                        {% elif row.status == 'early_leave' %}
+                        <span class="badge" style="background:rgba(239,68,68,0.15);color:#ef4444">Early Leave</span>
+                        {% else %}
+                        <span class="badge badge-neutral">{{ row.status | capitalize }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align:center;padding:48px;color:var(--text-muted)">
+                        No attendance records for {{ selected_date }}.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

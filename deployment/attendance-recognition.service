@@ -1,0 +1,43 @@
+[Unit]
+Description=AI Face Recognition Attendance Service
+Documentation=https://github.com/your-org/attendance-system
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+# Run as a dedicated non-root user
+Type=simple
+User=attendance
+Group=attendance
+WorkingDirectory=/opt/attendance/recognition_service
+
+# The Python virtual environment's interpreter
+ExecStart=/opt/attendance/venv/bin/python main.py
+
+# Load environment variables from .env file
+EnvironmentFile=/opt/attendance/recognition_service/.env
+
+# Restart policy: always restart on any failure
+Restart=always
+RestartSec=10
+StartLimitInterval=300
+StartLimitBurst=5
+
+# Logging — redirect stdout/stderr to systemd journal
+# (view with: journalctl -u attendance-recognition -f)
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=attendance-recognition
+
+# Resource limits
+TimeoutStartSec=120     # allow up to 2 min for model download on first run
+TimeoutStopSec=30       # allow 30 s for graceful SIGTERM shutdown
+KillSignal=SIGTERM
+KillMode=mixed
+
+# Security hardening (optional but recommended)
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

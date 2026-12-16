@@ -1,0 +1,63 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if employee %}Edit Employee{% else %}Register Employee{% endif %}{% endblock %}
+{% block page_title %}{% if employee %}Edit {{ employee.full_name }}{% else %}New Employee Registration{% endif %}{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;margin:0 auto">
+    <div class="card">
+        <form method="POST" action="{% if employee %}/employees/{{ employee.id }}/edit{% else %}/employees/create{% endif %}" enctype="multipart/form-data">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Full Name *</label>
+                    <input type="text" name="full_name" value="{{ employee.full_name if employee else '' }}" class="form-control" style="width:100%" required placeholder="e.g. John Smith">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Employee Code *</label>
+                    <input type="text" name="employee_code" value="{{ employee.employee_code if employee else next_code }}" class="form-control" style="width:100%" required placeholder="EMP-001">
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Department</label>
+                    <input type="text" name="department" value="{{ employee.department if employee else 'General' }}" class="form-control" style="width:100%" placeholder="e.g. Operations, IT, Sales">
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Position / Job Title</label>
+                    <input type="text" name="position" value="{{ employee.position if employee else '' }}" class="form-control" style="width:100%" placeholder="e.g. Senior Specialist">
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px">
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Pay Type</label>
+                    <select name="pay_type" class="form-control" style="width:100%">
+                        <option value="monthly" {% if not employee or employee.pay_type == 'monthly' %}selected{% endif %}>Monthly Salary</option>
+                        <option value="hourly" {% if employee and employee.pay_type == 'hourly' %}selected{% endif %}>Hourly Rate</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Base Monthly Salary ($)</label>
+                    <input type="number" step="0.01" name="base_salary" value="{{ employee.base_salary if employee else 0.0 }}" class="form-control" style="width:100%">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:24px">
+                <label style="font-weight:600;font-size:.85rem;margin-bottom:6px;display:block">Profile Photo (Optional)</label>
+                <input type="file" name="photo" class="form-control" accept="image/*" style="width:100%">
+                <small style="color:var(--text-muted);display:block;margin-top:6px">
+                    <strong>AI Multi-Angle Synthesis Active:</strong> Uploading 1 photo automatically generates front, left/right profile, tilt, and lighting angle embeddings for 360° recognition!
+                </small>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:12px">
+                <a href="/employees" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Employee</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

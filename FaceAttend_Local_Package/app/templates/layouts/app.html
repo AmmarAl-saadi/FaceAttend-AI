@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="FaceAttend AI — Enterprise AI Biometric & VIP Reception Appliance">
+    <title>{% block title %}VIP Reception System{% endblock %} — FaceAttend AI</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/static/img/favicon.png?v=9.2.0">
+    <link rel="shortcut icon" href="/static/favicon.ico?v=9.2.0">
+
+    <!-- Main stylesheet with cache-buster -->
+    <link rel="stylesheet" href="/static/css/app.css?v=9.2.0">
+    <script>
+        document.documentElement.setAttribute('data-theme', 'ocean');
+        localStorage.removeItem('faceattend_theme');
+    </script>
+    {% block styles %}{% endblock %}
+</head>
+<body>
+<div id="connectionLostBanner" style="display:none;position:fixed;top:0;left:0;right:0;background:#dc2626;color:#ffffff;font-weight:700;font-size:.82rem;padding:9px 16px;text-align:center;z-index:999999;box-shadow:0 4px 14px rgba(0,0,0,0.35);letter-spacing:.04em;text-transform:uppercase">
+    <span style="display:inline-block;width:8px;height:8px;background:#fff;border-radius:50%;margin-right:8px"></span>
+    Connection Lost to Biometric Appliance Engine &mdash; Reconnecting...
+</div>
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon" style="width:44px;height:44px;min-width:44px;background:#ffffff;padding:3px;overflow:hidden;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,0.18)">
+            <img src="/static/img/logo.png?v=9.4.0" alt="Logo" style="width:94%;height:94%;object-fit:contain;border-radius:50%">
+        </div>
+        <div class="brand-text" style="flex:1">
+            <span class="brand-name">FaceAttend AI</span>
+            <span class="brand-sub">VIP Reception System</span>
+        </div>
+        <button type="button" id="sidebarCloseBtn" class="mobile-close-btn" style="display:none;background:rgba(255,255,255,0.15);border:none;color:#fff;width:34px;height:34px;border-radius:8px;align-items:center;justify-content:center;cursor:pointer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:18px;height:18px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-section">
+            <span class="nav-label">Reception & VIP</span>
+            <a href="/hospitality/live" class="nav-item {% if active_page == 'hosp_live' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/><circle cx="12" cy="7" r="1" fill="currentColor"/></svg>
+                Reception Live
+                <span id="guest-seen-dot" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;margin-left:auto;animation:pulse 1.5s infinite"></span>
+            </a>
+            <a href="/hospitality/guests" class="nav-item {% if active_page == 'hosp_guests' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M16 3.13a4 4 0 010 7.75" stroke-dasharray="2 2"/></svg>
+                Guest Profiles
+            </a>
+            <a href="/hospitality/gallery" class="nav-item {% if active_page == 'hosp_gallery' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Reception Gallery
+            </a>
+            <a href="/unknown-faces" class="nav-item {% if active_page == 'unknown_faces' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><line x1="18" y1="3" x2="18" y2="9"/><line x1="15" y1="6" x2="21" y2="6"/></svg>
+                Unknown Faces
+            </a>
+        </div>
+
+        {% if not user or user.is_admin() %}
+        <div class="nav-section">
+            <span class="nav-label">Administration</span>
+            <a href="/users" class="nav-item {% if active_page == 'users' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Staff Accounts
+            </a>
+            <a href="/settings" class="nav-item {% if active_page == 'settings' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                Camera Setup
+            </a>
+            <a href="/terminal" class="nav-item {% if active_page == 'terminal' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                Live AI Terminal
+            </a>
+        </div>
+        {% endif %}
+    </nav>
+</aside>
+
+<!-- ── Main Layout ──────────────────────────────────────────── -->
+<div class="main-content">
+    <!-- Topbar -->
+    <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
+            <button class="topbar-btn" id="sidebarToggle" type="button" aria-label="Toggle Navigation Menu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:22px;height:22px"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <h1 class="topbar-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+            <!-- Appliance Online & Port Pill -->
+            <div id="applianceStatusPill" style="display:inline-flex;align-items:center;background:rgba(16, 185, 129, 0.08);border:1px solid rgba(16, 185, 129, 0.25);color:#10b981;font-size:0.75rem;font-weight:700;padding:5px 12px;border-radius:99px" title="Local Biometric Engine Operational">
+                <span style="display:inline-block;width:7px;height:7px;background:#10b981;border-radius:50%;margin-right:6px"></span><span id="appliancePortLabel">Online : 8080</span>
+            </div>
+
+            <!-- User Menu -->
+            <div class="topbar-user-badge">
+                <div class="user-avatar-circle">
+                    {{ (user.name[0] if user else 'A') | upper }}
+                </div>
+                <div class="user-text-info">
+                    <span class="user-name-text">{{ user.name if user else 'Staff' }}</span>
+                    <span class="user-role-text">{{ user.role_label if user else 'Staff' }}</span>
+                </div>
+                <form method="POST" action="/logout" style="margin-left:4px">
+                    <button type="submit" class="btn-logout" title="Logout">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="page-content">
+        {% if flash_message %}
+        <div style="background:rgba(16, 185, 129, 0.15);border:1px solid var(--success);color:var(--success);padding:14px 18px;border-radius:10px;margin-bottom:24px;display:flex;align-items:center;gap:12px;font-weight:500">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><polyline points="20 6 9 17 4 12"/></svg>
+            {{ flash_message }}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<script src="/static/js/html2pdf.bundle.min.js"></script>
+<script src="/static/js/app.js"></script>
+<script>
+(function() {
+    const curPort = window.location.port || (window.location.protocol === 'https:' ? '443' : '80');
+    const portLabel = document.getElementById('appliancePortLabel');
+    if (portLabel) portLabel.textContent = 'Online : ' + curPort;
+
+    let isDown = false;
+    function checkApplianceHeartbeat() {
+        fetch('/api/health', { cache: 'no-store' })
+            .then(function(res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function() {
+                if (isDown) {
+                    isDown = false;
+                    const banner = document.getElementById('connectionLostBanner');
+                    if (banner) banner.style.display = 'none';
+                    const pill = document.getElementById('applianceStatusPill');
+                    if (pill) {
+                        pill.style.borderColor = 'rgba(16, 185, 129, 0.25)';
+                        pill.style.background = 'rgba(16, 185, 129, 0.08)';
+                        pill.style.color = '#10b981';
+                        pill.innerHTML = '<span style="display:inline-block;width:7px;height:7px;background:#10b981;border-radius:50%;margin-right:6px"></span><span id="appliancePortLabel">Online : ' + curPort + '</span>';
+                    }
+                }
+            })
+            .catch(function() {
+                if (!isDown) {
+                    isDown = true;
+                    const banner = document.getElementById('connectionLostBanner');
+                    if (banner) banner.style.display = 'block';
+                    const pill = document.getElementById('applianceStatusPill');
+                    if (pill) {
+                        pill.style.borderColor = 'rgba(239, 68, 68, 0.4)';
+                        pill.style.background = 'rgba(239, 68, 68, 0.12)';
+                        pill.style.color = '#ef4444';
+                        pill.innerHTML = '<span style="display:inline-block;width:7px;height:7px;background:#ef4444;border-radius:50%;margin-right:6px"></span>Connection Lost';
+                    }
+                }
+            });
+    }
+    setInterval(checkApplianceHeartbeat, 3000);
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

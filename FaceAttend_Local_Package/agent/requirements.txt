@@ -1,0 +1,41 @@
+# ==============================================================
+# AI Face Recognition Attendance Service — Python Dependencies
+# ==============================================================
+# IMPORTANT: Do NOT install both onnxruntime AND onnxruntime-gpu.
+# Only one must be present. For CPU-only testing replace
+# onnxruntime-gpu with onnxruntime.
+# ==============================================================
+
+# Build tools & pre-compiled wheels (prevents Visual C++ compilation requirement)
+setuptools
+wheel
+
+# Face detection & recognition (InsightFace installed manually via pre-compiled wheel in INSTALL.bat)
+
+# ONNX Runtime — Flexible provider (onnxruntime-gpu for NVIDIA GPU PCs, onnxruntime for CPU)
+onnxruntime>=1.17.0
+
+# OpenCV — video capture from webcam, file, or RTSP stream
+opencv-python>=4.9.0
+
+# NumPy < 2 required for InsightFace ONNX model compatibility
+numpy<2
+
+# Environment variable / .env file loading
+python-dotenv>=1.0.0
+
+# MySQL connector for SQLAlchemy (pure-Python, no native libs required)
+PyMySQL>=1.1.0
+cryptography>=41.0.0   # required by PyMySQL for auth plugins
+
+# ORM / database abstraction
+SQLAlchemy>=2.0.0
+
+# Image processing (for enrollment photo handling)
+Pillow>=10.0.0
+
+# Scientific computing (cosine similarity)
+scipy>=1.11.0
+
+# Structured rotating-file logging
+loguru>=0.7.0

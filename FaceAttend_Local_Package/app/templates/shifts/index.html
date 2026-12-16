@@ -1,0 +1,90 @@
+{% extends "layouts/app.html" %}
+{% block title %}Shift Management{% endblock %}
+{% block page_title %}Working Shifts & Schedules{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+    <div style="display:flex;gap:12px;align-items:center">
+        <span style="font-size:.9rem;color:var(--text-secondary)">Total Active Shifts: <strong style="color:var(--text-primary)">{{ shifts|length }}</strong></span>
+    </div>
+    <button onclick="document.getElementById('newShiftModal').style.display='flex'" class="btn btn-primary" style="display:flex;align-items:center;gap:8px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Create Shift
+    </button>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table" style="width:100%">
+            <thead>
+                <tr>
+                    <th>Shift Name</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Grace Period</th>
+                    <th>Assigned Staff</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in shifts %}
+                <tr>
+                    <td><div style="font-weight:700;color:var(--text-primary)">{{ s.name }}</div></td>
+                    <td><code>{{ s.start_time }}</code></td>
+                    <td><code>{{ s.end_time }}</code></td>
+                    <td>{{ s.grace_minutes }} mins</td>
+                    <td><span class="badge badge-checkin">{{ s.employees|length }} Staff</span></td>
+                    <td><span class="badge" style="background:rgba(16,185,129,0.15);color:#10b981">Active</span></td>
+                    <td>
+                        <form method="POST" action="/shifts/{{ s.id }}/delete" onsubmit="return confirm('Delete this shift?')">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted)">
+                        No custom shifts configured. Standard company rules apply (09:00 AM - 05:00 PM).
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="newShiftModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;padding:16px">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;width:100%;max-width:460px;padding:24px;box-shadow:var(--shadow)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 style="font-size:1.1rem;font-weight:700;color:var(--text-primary)">Create New Shift</h3>
+            <button type="button" onclick="document.getElementById('newShiftModal').style.display='none'" style="background:none;border:none;color:var(--text-muted);font-size:1.2rem;cursor:pointer">✕</button>
+        </div>
+        <form method="POST" action="/shifts">
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label">Shift Name</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g. Morning Shift" required>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+                <div class="form-group">
+                    <label class="form-label">Start Time</label>
+                    <input type="time" name="start_time" value="09:00" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">End Time</label>
+                    <input type="time" name="end_time" value="17:00" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:18px">
+                <label class="form-label">Grace Period (Minutes)</label>
+                <input type="number" name="grace_minutes" value="15" class="form-control" required>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px">
+                <button type="button" onclick="document.getElementById('newShiftModal').style.display='none'" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Shift</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

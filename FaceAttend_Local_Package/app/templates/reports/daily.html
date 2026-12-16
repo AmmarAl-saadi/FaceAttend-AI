@@ -1,0 +1,320 @@
+{% extends "layouts/app.html" %}
+{% block title %}Daily Attendance Audit Report{% endblock %}
+{% block page_title %}Daily Attendance Report{% endblock %}
+
+{% block content %}
+<!-- ── Screen Toolbar & Filters ── -->
+<div class="no-print" style="margin-bottom:24px">
+    <div class="card" style="padding:20px 24px;border-radius:18px;box-shadow:var(--shadow-card)">
+        <form method="GET" action="/reports/daily" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px">
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:14px">
+                <div>
+                    <label style="display:block;font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">Select Date</label>
+                    <input type="date" name="date" value="{{ selected_date }}" onchange="this.form.submit()" style="padding:9px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-input);color:var(--text-primary);font-size:.9rem;font-weight:600;outline:none">
+                </div>
+                <div>
+                    <label style="display:block;font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">Department</label>
+                    <select name="department" onchange="this.form.submit()" style="padding:9px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-input);color:var(--text-primary);font-size:.9rem;font-weight:600;outline:none">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">Employee</label>
+                    <select name="employee_id" onchange="this.form.submit()" style="padding:9px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-input);color:var(--text-primary);font-size:.9rem;font-weight:600;outline:none;min-width:180px">
+                        <option value="">All Staff</option>
+                        {% for emp in all_employees %}
+                        <option value="{{ emp.id }}" {% if selected_employee_id == emp.id %}selected{% endif %}>{{ emp.full_name }} ({{ emp.employee_code or 'EMP' }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">Status</label>
+                    <select name="status" onchange="this.form.submit()" style="padding:9px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-input);color:var(--text-primary);font-size:.9rem;font-weight:600;outline:none">
+                        <option value="">All Statuses</option>
+                        <option value="present" {% if selected_status == 'present' %}selected{% endif %}>Present</option>
+                        <option value="on_time" {% if selected_status == 'on_time' %}selected{% endif %}>On Time Only</option>
+                        <option value="late" {% if selected_status == 'late' %}selected{% endif %}>Late Arrival</option>
+                        <option value="early_exit" {% if selected_status == 'early_exit' %}selected{% endif %}>Early Exit</option>
+                        <option value="absent" {% if selected_status == 'absent' %}selected{% endif %}>Absent</option>
+                        <option value="leave" {% if selected_status == 'leave' %}selected{% endif %}>On Leave</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px">
+                <!-- PDF Download Button -->
+                <button type="button" onclick="exportDailyReportPDF()" class="btn btn-primary" id="btnExportPDF" style="display:flex;align-items:center;gap:8px;padding:10px 18px;font-weight:700;background:linear-gradient(135deg, #0284c7 0%, #0369a1 100%);border:none;box-shadow:0 4px 12px rgba(2,132,199,0.25)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                    <span>Download Official PDF</span>
+                </button>
+
+                <!-- Print Button -->
+                <button type="button" onclick="window.print()" class="btn btn-secondary" style="display:flex;align-items:center;gap:8px;padding:10px 16px;font-weight:700">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    <span>Print Summary</span>
+                </button>
+
+                <!-- CSV Export Button -->
+                <a href="/reports/daily/export?date={{ selected_date }}&department={{ selected_dept or '' }}&employee_id={{ selected_employee_id or '' }}&status={{ selected_status or '' }}" class="btn btn-secondary" style="display:flex;align-items:center;gap:8px;padding:10px 16px;font-weight:700">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export CSV</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- ── Executive Summary KPI Cards (Screen View) ── -->
+<div class="no-print" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));gap:16px;margin-bottom:24px">
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid var(--primary)">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Scheduled Staff</div>
+        <div style="font-size:1.6rem;font-weight:800;color:var(--text-primary);margin-top:4px">{{ summary.total_scheduled }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">Active employee base</div>
+    </div>
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid var(--success)">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Present / Attended</div>
+        <div style="font-size:1.6rem;font-weight:800;color:var(--success);margin-top:4px">{{ summary.total_present }} <span style="font-size:.9rem;font-weight:600">({{ "%.0f"|format(summary.attendance_rate) }}%)</span></div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">{{ summary.total_on_time }} strictly on-time</div>
+    </div>
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid #f59e0b">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Late Arrivals</div>
+        <div style="font-size:1.6rem;font-weight:800;color:#f59e0b;margin-top:4px">{{ summary.total_late }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">> {{ summary.late_grace_minutes }} min grace period</div>
+    </div>
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid #ea580c">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Early Exits</div>
+        <div style="font-size:1.6rem;font-weight:800;color:#ea580c;margin-top:4px">{{ summary.total_early_exit }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">Left before shift completion</div>
+    </div>
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid var(--danger)">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Unexcused Absent</div>
+        <div style="font-size:1.6rem;font-weight:800;color:var(--danger);margin-top:4px">{{ summary.total_absent }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">{{ summary.total_on_leave }} on approved leave</div>
+    </div>
+    <div class="card" style="padding:18px;border-radius:16px;border-left:4px solid var(--accent)">
+        <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase">Total Overtime</div>
+        <div style="font-size:1.6rem;font-weight:800;color:var(--accent);margin-top:4px">{{ "%.1f"|format(summary.total_overtime_hours) }} <span style="font-size:.9rem;font-weight:600">hrs</span></div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">{{ "%.1f"|format(summary.total_work_hours) }} total logged hrs</div>
+    </div>
+</div>
+
+<!-- ── Main Official Daily Sheet Container (For Display, Print & PDF) ── -->
+<div class="card print-sheet" id="dailyReportDoc" style="border-radius:18px;box-shadow:var(--shadow-card);padding:24px;background:#ffffff;color:#0f172a">
+
+    <!-- Official Corporate Header -->
+    <div class="report-header" style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:18px;margin-bottom:18px;border-bottom:2px solid #e2e8f0">
+        <div style="display:flex;align-items:center;gap:14px">
+            <div style="width:52px;height:52px;border-radius:12px;background:#fff;padding:3px;box-shadow:0 3px 10px rgba(0,0,0,0.08);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <img src="/static/img/logo.png?v=9.4.0" alt="Logo" style="width:100%;height:100%;object-fit:contain">
+            </div>
+            <div>
+                <h1 style="font-size:1.25rem;font-weight:800;color:#0f172a;margin:0;letter-spacing:-0.02em">DAILY ATTENDANCE AUDIT REPORT</h1>
+                <p style="font-size:.82rem;color:#64748b;margin:2px 0 0;font-weight:500">FaceAttend AI Enterprise Time & Attendance Platform</p>
+            </div>
+        </div>
+        <div style="text-align:right">
+            <div style="font-size:.9rem;font-weight:800;color:#0f172a">Date: {{ formatted_date }}</div>
+            <div style="font-size:.75rem;color:#64748b;margin-top:2px">Generated: {{ generated_at }}</div>
+            <div style="font-size:.75rem;color:#64748b">Branch / Site: <strong style="color:#0f172a">{{ branch_name }}</strong></div>
+        </div>
+    </div>
+
+    <!-- Official KPI Strip -->
+    <div class="official-kpi-strip" style="margin-bottom:16px;border:1px solid #cbd5e1;border-radius:8px;padding:9px 14px;background:#f8fafc">
+        <table style="width:100%;border:none;font-size:11px;color:#334155;margin:0">
+            <tr>
+                <td style="padding:3px 6px"><strong>Scheduled:</strong> {{ summary.total_scheduled }}</td>
+                <td style="padding:3px 6px"><strong>Present:</strong> {{ summary.total_present }} ({{ "%.0f"|format(summary.attendance_rate) }}%)</td>
+                <td style="padding:3px 6px"><strong>On-Time:</strong> {{ summary.total_on_time }}</td>
+                <td style="padding:3px 6px"><strong>Late:</strong> {{ summary.total_late }}</td>
+                <td style="padding:3px 6px"><strong>Early Exit:</strong> {{ summary.total_early_exit }}</td>
+                <td style="padding:3px 6px"><strong>Absent:</strong> {{ summary.total_absent }}</td>
+                <td style="padding:3px 6px"><strong>Leaves:</strong> {{ summary.total_on_leave }}</td>
+                <td style="padding:3px 6px"><strong>Overtime:</strong> {{ "%.1f"|format(summary.total_overtime_hours) }} hrs</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Detail Attendance Table -->
+    <div class="table-responsive" style="overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%">
+        <table class="report-table" style="width:100%;border-collapse:collapse;font-size:11px;text-align:left">
+            <thead>
+                <tr style="background:#f1f5f9;color:#0f172a;border-bottom:1.5px solid #cbd5e1">
+                    <th style="padding:7px 6px;font-weight:700;text-align:center;width:30px">#</th>
+                    <th style="padding:7px 8px;font-weight:700">Employee Name</th>
+                    <th style="padding:7px 6px;font-weight:700">Code</th>
+                    <th style="padding:7px 6px;font-weight:700">Dept</th>
+                    <th style="padding:7px 6px;font-weight:700">Assigned Shift</th>
+                    <th style="padding:7px 6px;font-weight:700">First In</th>
+                    <th style="padding:7px 6px;font-weight:700">Last Out</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:right">Work Duration</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:center">Late</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:center">Early Exit</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:right">Overtime</th>
+                    <th style="padding:7px 6px;font-weight:700;text-align:center">Audit Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in records %}
+                <tr style="border-bottom:1px solid #e2e8f0">
+                    <td style="padding:6px 6px;text-align:center;color:#64748b;font-size:10.5px">{{ loop.index }}</td>
+                    <td style="padding:6px 8px">
+                        <div style="font-weight:700;color:#0f172a">{{ row.employee.full_name }}</div>
+                        <div class="no-print" style="font-size:10px;color:#64748b">{{ row.employee.position or 'Staff' }}</div>
+                    </td>
+                    <td style="padding:6px 6px"><code style="font-size:10.5px;color:#334155;background:#f1f5f9;padding:2px 5px;border-radius:4px">{{ row.employee.employee_code or 'EMP' }}</code></td>
+                    <td style="padding:6px 6px;color:#334155">{{ row.employee.department or 'General' }}</td>
+                    <td style="padding:6px 6px">
+                        <span style="font-weight:600;color:#0f172a">{{ row.shift_name }}</span>
+                        <div class="no-print" style="font-size:10px;color:#64748b">{{ row.shift_hours }}</div>
+                    </td>
+                    <td style="padding:6px 6px">
+                        {% if row.first_in %}
+                        <strong style="color:#0f172a;font-size:11px">{{ row.first_in.strftime('%I:%M:%S %p') }}</strong>
+                        {% else %}
+                        <span style="color:#94a3b8">—</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px">
+                        {% if row.last_out %}
+                        <strong style="color:#0f172a;font-size:11px">{{ row.last_out.strftime('%I:%M:%S %p') }}</strong>
+                        {% else %}
+                        <span style="color:#94a3b8">—</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px;text-align:right;font-weight:600;color:#0f172a">
+                        {% if row.work_hours > 0 %}
+                        {{ "%.2f"|format(row.work_hours) }} hrs
+                        {% else %}
+                        <span style="color:#94a3b8">0.00 hrs</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px;text-align:center">
+                        {% if row.late_minutes > 0 %}
+                        <span style="color:#d97706;font-weight:700">+{{ row.late_minutes }}m</span>
+                        {% else %}
+                        <span style="color:#94a3b8">0m</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px;text-align:center">
+                        {% if row.early_exit_minutes > 0 %}
+                        <span style="color:#ea580c;font-weight:700">{{ row.early_exit_minutes }}m</span>
+                        {% else %}
+                        <span style="color:#94a3b8">0m</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px;text-align:right">
+                        {% if row.overtime_hours > 0 %}
+                        <strong style="color:#4f46e5">+{{ "%.2f"|format(row.overtime_hours) }}h</strong>
+                        {% else %}
+                        <span style="color:#94a3b8">0.00h</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:6px 6px;text-align:center">
+                        <span class="badge {{ row.badge_class }}" style="font-size:10px;padding:3px 8px;border-radius:99px;font-weight:700">
+                            {{ row.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="12" style="text-align:center;padding:36px;color:#64748b">
+                        No attendance activity logged for this date.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Official Corporate Sign-Off Section -->
+    <div class="sign-off-section" style="margin-top:32px;padding-top:20px;border-top:1.5px dashed #cbd5e1;display:grid;grid-template-columns:repeat(3, 1fr);gap:18px">
+        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center;background:#f8fafc">
+            <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:34px">Prepared By (HR / Timekeeper)</div>
+            <div style="border-top:1px solid #94a3b8;padding-top:5px;font-size:11px;color:#334155;font-weight:600">Signature & Date</div>
+        </div>
+        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center;background:#f8fafc">
+            <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:34px">Verified By (Department Head)</div>
+            <div style="border-top:1px solid #94a3b8;padding-top:5px;font-size:11px;color:#334155;font-weight:600">Signature & Date</div>
+        </div>
+        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center;background:#f8fafc">
+            <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:34px">Approved By (General Manager)</div>
+            <div style="border-top:1px solid #94a3b8;padding-top:5px;font-size:11px;color:#334155;font-weight:600">Official Stamp & Date</div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* ── Enterprise ZKBio-Style Responsive & Crisp Fitting ── */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 0;
+    border: 1px solid #94a3b8;
+}
+
+.report-table {
+    font-family: 'Arial', 'Helvetica', sans-serif;
+}
+.report-table th, .report-table td {
+    white-space: nowrap;
+    border: 1px solid #cbd5e1;
+}
+
+/* ── Print Styles (A4 Landscape) ── */
+@media print {
+    .no-print, .sidebar, .topbar, .header, nav, aside { display: none !important; }
+    body, html, .main-content { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; font-family: 'Arial', sans-serif !important; }
+    .card, .print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: #fff !important; width: 100% !important; max-width: 100% !important; }
+    .table-responsive { border: none !important; overflow: visible !important; }
+    .report-table { font-size: 9px !important; width: 100% !important; border-collapse: collapse !important; margin-bottom: 0 !important; table-layout: auto !important; }
+    .report-table th { background: #1e3a8a !important; color: #ffffff !important; border: 1px solid #94a3b8 !important; padding: 4px 4px !important; font-weight: bold !important; text-transform: uppercase; font-size: 8px !important; }
+    .report-table td { border: 1px solid #94a3b8 !important; padding: 4px 4px !important; color: #000000 !important; font-size: 9px !important; }
+    .sign-off-section { page-break-inside: avoid; border-top: 2px solid #1e3a8a !important; margin-top: 15px !important; }
+    .official-kpi-strip { border: 1px solid #1e3a8a !important; background: #eff6ff !important; margin-bottom: 10px !important; }
+    .report-header h1 { color: #1e3a8a !important; font-size: 1.2rem !important; }
+    @page { size: A4 landscape; margin: 10mm; }
+}
+</style>
+
+<script>
+function exportDailyReportPDF() {
+    const btn = document.getElementById('btnExportPDF');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `
+        <svg class="animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
+        <span>Generating PDF...</span>
+    `;
+    btn.disabled = true;
+
+    const element = document.getElementById('dailyReportDoc');
+    const opt = {
+        margin:       [10, 10, 10, 10],
+        filename:     'Daily_Attendance_Audit_{{ selected_date }}.pdf',
+        image:        { type: 'jpeg', quality: 1.0 },
+        html2canvas:  { 
+            scale: 2, 
+            useCORS: true, 
+            logging: false,
+            windowWidth: 1200
+        },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    };
+
+    html2pdf().set(opt).from(element).save().then(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }).catch(err => {
+        console.error('PDF Generation Error:', err);
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        alert('PDF generated or printing fallback activated. Opening print preview.');
+        window.print();
+    });
+}
+</script>
+{% endblock %}

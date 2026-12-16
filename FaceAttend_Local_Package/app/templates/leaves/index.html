@@ -1,0 +1,116 @@
+{% extends "layouts/app.html" %}
+{% block title %}Leave Management{% endblock %}
+{% block page_title %}Employee Leave & Absence Requests{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+    <div style="display:flex;gap:12px;align-items:center">
+        <span style="font-size:.9rem;color:var(--text-secondary)">Total Leave Records: <strong style="color:var(--text-primary)">{{ leaves|length }}</strong></span>
+    </div>
+    <button onclick="document.getElementById('newLeaveModal').style.display='flex'" class="btn btn-primary" style="display:flex;align-items:center;gap:8px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Record New Leave
+    </button>
+</div>
+
+<style>
+.leave-badge-approved { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.leave-badge-rejected { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.leave-badge-pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+</style>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table" style="width:100%">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Leave Type</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in leaves %}
+                <tr>
+                    <td>
+                        <div style="font-weight:600;color:var(--text-primary)">{{ l.employee.full_name if l.employee else 'Unknown' }}</div>
+                        <div style="font-size:.75rem;color:var(--text-muted)">{{ l.employee.employee_code if l.employee else '' }}</div>
+                    </td>
+                    <td><span class="badge" style="background:rgba(99,102,241,0.12);color:var(--primary);font-weight:700">{{ l.leave_type_label }}</span></td>
+                    <td>{{ l.start_date }}</td>
+                    <td>{{ l.end_date }}</td>
+                    <td><span style="font-size:.85rem;color:var(--text-secondary)">{{ l.reason or 'No reason provided' }}</span></td>
+                    <td>
+                        <span class="badge {{ l.status_badge_class }}">
+                            {{ (l.status or 'Approved')|capitalize }}
+                        </span>
+                    </td>
+                    <td>
+                        <form method="POST" action="/leaves/{{ l.id }}/delete" onsubmit="return confirm('Delete this leave record?')">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted)">
+                        No leave records logged. All staff attendance is synchronized with the standard business calendar.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="newLeaveModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;padding:16px">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;width:100%;max-width:500px;padding:24px;box-shadow:var(--shadow)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 style="font-size:1.1rem;font-weight:700;color:var(--text-primary)">Record Employee Leave</h3>
+            <button type="button" onclick="document.getElementById('newLeaveModal').style.display='none'" style="background:none;border:none;color:var(--text-muted);font-size:1.2rem;cursor:pointer">✕</button>
+        </div>
+        <form method="POST" action="/leaves">
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label">Employee</label>
+                <select name="employee_id" class="form-control" required>
+                    {% for emp in employees %}
+                    <option value="{{ emp.id }}">{{ emp.full_name }} ({{ emp.employee_code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+                <label class="form-label">Leave Type</label>
+                <select name="leave_type" class="form-control" required>
+                    <option value="annual">Annual Leave</option>
+                    <option value="sick">Sick Leave</option>
+                    <option value="unpaid">Unpaid Leave</option>
+                    <option value="emergency">Emergency Absence</option>
+                </select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+                <div class="form-group">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:18px">
+                <label class="form-label">Reason / Notes</label>
+                <textarea name="reason" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px">
+                <button type="button" onclick="document.getElementById('newLeaveModal').style.display='none'" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Leave</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1347 @@
+{% extends "layouts/app.html" %}
+{% block title %}VIP Reception Live{% endblock %}
+{% block page_title %}VIP Guest Arrival Monitor{% endblock %}
+
+{% block content %}
+<!-- Clean Executive Ocean & Ivory VIP Telemetry Bar -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:16px;margin-bottom:24px">
+    <!-- Stat 1: Live Status -->
+    <div class="card" style="padding:18px 20px;border-radius:20px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:var(--shadow-card)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+                <span style="font-size:.74rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);font-weight:800">Biometric Engine</span>
+                <h3 style="font-size:1.35rem;font-weight:900;color:var(--text-primary);margin-top:4px;display:flex;align-items:center;gap:8px">
+                    <span style="width:10px;height:10px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block"></span>
+                    ACTIVE
+                </h3>
+            </div>
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.25);display:flex;align-items:center;justify-content:center;color:#10b981">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </div>
+        </div>
+        <div style="font-size:.76rem;color:var(--text-muted);margin-top:10px">InsightFace 512-D Vision • 60 FPS</div>
+    </div>
+
+    <!-- Stat 2: VIP Arrivals Today -->
+    <div class="card" style="padding:18px 20px;border-radius:20px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:var(--shadow-card)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+                <span style="font-size:.74rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);font-weight:800">Arrivals Today</span>
+                <h3 id="vipArrivalsCount" style="font-size:1.35rem;font-weight:900;color:#0b5497;margin-top:4px">
+                    {{ visits | length }} VIP Guests
+                </h3>
+            </div>
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(11,84,151,0.1);border:1px solid rgba(11,84,151,0.2);display:flex;align-items:center;justify-content:center;color:#0b5497">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+        </div>
+        <div style="font-size:.76rem;color:var(--text-muted);margin-top:10px">100% Instant AI Greeting Chime</div>
+    </div>
+
+    <!-- Stat 3: Enrolled VIP Roster -->
+    <div class="card" style="padding:18px 20px;border-radius:20px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:var(--shadow-card)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+                <span style="font-size:.74rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);font-weight:800">VIP Members</span>
+                <h3 style="font-size:1.35rem;font-weight:900;color:#0b5497;margin-top:4px">
+                    {{ guests | length }} Profiles
+                </h3>
+            </div>
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(11,84,151,0.1);border:1px solid rgba(11,84,151,0.2);display:flex;align-items:center;justify-content:center;color:#0b5497">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+        </div>
+        <div style="font-size:.76rem;color:var(--text-muted);margin-top:10px">Biometric Cache Ready</div>
+    </div>
+
+    <!-- Stat 4: Live Stream Telemetry -->
+    <div class="card" style="padding:18px 20px;border-radius:20px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:var(--shadow-card)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+                <span style="font-size:.74rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);font-weight:800">Recognition Stream</span>
+                <h3 id="telemetryLatency" style="font-size:1.35rem;font-weight:900;color:#10b981;margin-top:4px">
+                    <span id="latencyValue">Active</span>
+                </h3>
+            </div>
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);display:flex;align-items:center;justify-content:center;color:#10b981">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+        </div>
+        <div id="telemetryLastSync" style="font-size:.76rem;color:var(--text-muted);margin-top:10px">Sub-Second Biometric Arrival Alerts</div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.8fr 1fr;gap:24px">
+    <!-- Left Column: Real-time VIP Arrival Feed -->
+    <div class="card" style="padding:24px;border-radius:20px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:var(--shadow-card)">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid #e2e8f0;padding-bottom:16px">
+            <div>
+                <h2 style="color:var(--text-primary);display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:900;letter-spacing:-0.02em">
+                    <span style="width:10px;height:10px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981"></span>
+                    Live VIP Guest Arrivals
+                </h2>
+                <p style="font-size:.78rem;color:var(--text-muted);margin-top:2px">Real-time CCTV biometric recognitions streamed directly from camera</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+                <span style="background:rgba(11,84,151,0.08);color:#0b5497;font-weight:800;font-size:.76rem;padding:6px 14px;border-radius:99px;border:1px solid rgba(11,84,151,0.2);display:flex;align-items:center;gap:6px">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    Audio & Speech Active
+                </span>
+            </div>
+        </div>
+
+        <div id="live-visits-container" style="display:flex;flex-direction:column;gap:16px">
+            {% for visit in visits %}
+            <div class="visit-card" data-id="{{ visit.id }}" style="display:flex;gap:18px;padding:18px;border-radius:16px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:0 2px 8px rgba(11,84,151,0.06);transition:all .25s">
+                <div class="visit-photo-btn" data-snap="/{{ visit.snapshot_path }}" data-caption="{{ visit.guest.full_name }} — {{ visit.visited_at.strftime('%I:%M:%S %p') if visit.visited_at else '' }}" style="width:92px;height:92px;border-radius:14px;overflow:hidden;background:#f8fafc;border:2px solid #0b5497;flex-shrink:0;cursor:pointer;position:relative" onclick="openPhotoModal(this.getAttribute('data-snap'), this.getAttribute('data-caption'))">
+                    {% if visit.snapshot_path %}
+                    <img src="/{{ visit.snapshot_path }}" style="width:100%;height:100%;object-fit:cover" alt="snap" loading="lazy">
+                    <span style="position:absolute;bottom:4px;right:4px;background:rgba(15,23,42,0.85);color:#10b981;font-size:.62rem;font-weight:800;padding:1px 5px;border-radius:4px">
+                        {{ '%.0f'|format(visit.confidence_score * 100) }}%
+                    </span>
+                    {% else %}
+                    <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#0b5497;font-weight:900;font-size:1.1rem">VIP</div>
+                    {% endif %}
+                </div>
+
+                <div style="flex:1">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                        <div>
+                            <div style="font-size:1.2rem;font-weight:800;color:var(--text-primary);display:flex;align-items:center;gap:10px">
+                                <span>{{ visit.guest.full_name }}</span>
+                                <button onclick="openDossierFromElement(this)" 
+                                    data-id="{{ visit.id }}"
+                                    data-guest-id="{{ visit.guest.id }}"
+                                    data-name="{{ visit.guest.full_name }}"
+                                    data-tier="{{ visit.guest.vip_label() }}"
+                                    data-table="{{ visit.guest.preferred_table or 'Main Lounge' }}"
+                                    data-visits="{{ visit.guest.total_visits }}"
+                                    data-linked="{{ visit.guest.linked_guests or '' }}"
+                                    data-dietary="{{ visit.guest.dietary_restrictions or '' }}"
+                                    data-beverage="{{ visit.guest.beverage_preferences or '' }}"
+                                    data-notes="{{ visit.guest.notes or '' }}"
+                                    data-snapshot="{{ visit.snapshot_path }}"
+                                    data-score="{{ '%.0f'|format(visit.confidence_score * 100) }}"
+                                    class="btn btn-secondary btn-sm" style="font-size:.74rem;padding:4px 10px;border-radius:8px;color:#0b5497;background:rgba(11,84,151,0.08);border:1px solid rgba(11,84,151,0.25);font-weight:800">
+                                    Show Dossier
+                                </button>
+                                <a href="/hospitality/guests/{{ visit.guest.id }}" target="_blank" class="btn btn-primary btn-sm" style="font-size:.74rem;padding:4px 10px;border-radius:8px;background:#0b5497;border:none;font-weight:800;color:#fff;text-decoration:none">
+                                    360° Profile →
+                                </a>
+                            </div>
+                            <div style="font-size:.84rem;color:var(--text-secondary);margin-top:4px">
+                                Reserved Setting: <strong style="color:var(--text-primary)">{{ visit.guest.preferred_table or 'Main Lounge' }}</strong> • 
+                                Visits: <strong style="color:#0b5497">{{ visit.guest.total_visits }}</strong>
+                            </div>
+                        </div>
+                        <span style="background:rgba(11,84,151,0.1);color:#0b5497;border:1px solid rgba(11,84,151,0.25);font-size:.76rem;padding:5px 14px;border-radius:99px;font-weight:800">
+                            {{ visit.guest.vip_label() }}
+                        </span>
+                    </div>
+
+                    {% if visit.guest.linked_guests %}
+                    <div style="margin-top:10px;padding:9px 14px;border-radius:12px;background:#f0f9ff;border:1px solid #bae6fd;font-size:.84rem;color:#0369a1;display:flex;align-items:center;gap:8px">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span><strong>Accompanying Party:</strong> {{ visit.guest.linked_guests }}</span>
+                    </div>
+                    {% endif %}
+
+                    {% if visit.guest.dietary_restrictions or visit.guest.beverage_preferences or visit.guest.notes %}
+                    <div style="margin-top:10px;padding:10px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:.83rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px">
+                        {% if visit.guest.dietary_restrictions %}
+                        <div><strong>Dietary:</strong> {{ visit.guest.dietary_restrictions }}</div>
+                        {% endif %}
+                        {% if visit.guest.beverage_preferences %}
+                        <div><strong>Beverage:</strong> {{ visit.guest.beverage_preferences }}</div>
+                        {% endif %}
+                        {% if visit.guest.notes %}
+                        <div><strong>Notes:</strong> {{ visit.guest.notes }}</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:.78rem;color:var(--text-muted)">
+                        <span>Arrival Time: <strong style="color:var(--text-primary)">{{ visit.visited_at.strftime('%I:%M:%S %p') }}</strong></span>
+                        <span style="color:#10b981;font-weight:800">Verified Match ({{ "%.0f"|format(visit.confidence_score * 100) }}%)</span>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div id="noVisitsPlaceholder" style="text-align:center;padding:56px 20px;color:var(--text-muted)">
+                <div style="width:56px;height:56px;border-radius:50%;background:#f8fafc;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;color:#0b5497">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:28px;height:28px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
+                <h4 style="font-size:1.1rem;font-weight:800;color:var(--text-primary);margin-bottom:4px">No VIP Arrivals Recorded Today</h4>
+                <p style="font-size:.82rem;color:var(--text-muted)">Whenever an enrolled VIP guest walks past the entrance camera, their full profile and audio chime will trigger here in real-time.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Right Column: Quick Guest Profiles -->
+    <div class="card" style="padding:24px;border-radius:20px;background:#ffffff;border:1px solid #e2e8f0;box-shadow:var(--shadow-card);height:fit-content">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;border-bottom:1px solid #e2e8f0;padding-bottom:14px">
+            <div>
+                <h2 style="font-size:1.1rem;font-weight:800;color:var(--text-primary)">VIP Member Directory</h2>
+                <span style="font-size:.74rem;color:var(--text-muted)">Enrolled Hospitality Guests</span>
+            </div>
+            <a href="/hospitality/guests" class="btn btn-secondary btn-sm" style="font-size:.76rem;padding:6px 14px;border-radius:8px;font-weight:700">View All</a>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+            {% for guest in guests %}
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;transition:all .2s">
+                <div style="display:flex;align-items:center;gap:12px">
+                    <div style="width:40px;height:40px;border-radius:12px;background:#0b5497;color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.88rem">
+                        {{ guest.full_name[0] | upper }}
+                    </div>
+                    <div>
+                        <div style="font-weight:800;font-size:.9rem;color:var(--text-primary)">{{ guest.full_name }}</div>
+                        <div style="font-size:.74rem;color:var(--text-muted)">{{ guest.total_visits }} visits • {{ guest.preferred_table or 'Main Lounge' }}</div>
+                    </div>
+                </div>
+                <span style="background:rgba(11,84,151,0.1);color:#0b5497;border:1px solid rgba(11,84,151,0.25);font-size:.70rem;font-weight:800;padding:3px 10px;border-radius:99px">
+                    {{ guest.vip_level | capitalize }}
+                </span>
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:36px;color:var(--text-muted);font-size:.85rem">
+                No VIP guests enrolled yet.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- VIP RECOGNIZED - LUXURY LIVE GREETING & INTELLIGENCE POPUP   -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="vipGreetingModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.65);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:99999;align-items:center;justify-content:center;padding:16px" onclick="dismissVipGreetingModal()">
+    <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:24px;width:100%;max-width:580px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 25px 60px -15px rgba(11,84,151,0.3);overflow:hidden;animation:popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)" onclick="event.stopPropagation()">
+        
+        <!-- Header Banner (Sticky) -->
+        <div style="padding:16px 22px;background:linear-gradient(90deg, rgba(11,84,151,0.08) 0%, rgba(11,84,151,0.02) 100%);border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
+            <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:38px;height:38px;border-radius:12px;background:#0b5497;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 4px 16px rgba(11,84,151,0.3)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:20px;height:20px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
+                <div>
+                    <h3 style="font-size:1.15rem;font-weight:900;letter-spacing:-0.02em;margin-bottom:1px;color:#0b5497">VIP Guest Arrived</h3>
+                    <p style="font-size:.74rem;color:var(--text-muted);font-weight:600" id="greetHeaderSub">Executive Hospitality Arrival Intelligence</p>
+                </div>
+            </div>
+            <button type="button" onclick="dismissVipGreetingModal()" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;width:32px;height:32px;border-radius:50%;font-size:1rem;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s" title="Close">&times;</button>
+        </div>
+
+        <!-- Body (Scrollable on laptop screens) -->
+        <div style="padding:20px 22px;overflow-y:auto;flex:1">
+            <div style="display:flex;gap:16px;margin-bottom:16px;align-items:center">
+                <!-- VIP Face Snapshot -->
+                <div style="width:105px;height:105px;border-radius:18px;overflow:hidden;background:#f8fafc;border:2px solid #0b5497;position:relative;flex-shrink:0;box-shadow:0 6px 16px rgba(11,84,151,0.12)">
+                    <img id="greetFaceImg" src="" style="width:100%;height:100%;object-fit:cover" alt="vip face" onerror="if(!this.dataset.retried){this.dataset.retried=1;const s=this;setTimeout(()=>{s.src=s.src.split('?')[0]+'?t='+Date.now()},120);}else{this.onerror=null;this.src='/static/avatar-placeholder.png';}">
+                    <div id="greetMatchBadge" style="position:absolute;bottom:4px;right:4px;background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);color:#10b981;font-size:.65rem;font-weight:800;padding:2px 6px;border-radius:6px">95% Match</div>
+                </div>
+
+                <div style="flex:1">
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+                        <h2 style="font-size:1.4rem;font-weight:900;color:var(--text-primary);letter-spacing:-0.01em" id="greetName">Mr. Ammar</h2>
+                        <span id="greetTierBadge" style="background:rgba(11,84,151,0.1);color:#0b5497;border:1px solid rgba(11,84,151,0.25);font-size:.74rem;font-weight:800;padding:4px 12px;border-radius:99px">
+                            Gold VIP
+                        </span>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.82rem">
+                        <div style="padding:10px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
+                            <div style="color:var(--text-muted);font-size:.70rem;text-transform:uppercase;letter-spacing:0.04em;font-weight:700" id="greetSettingTitle">Reserved Setting</div>
+                            <div style="font-weight:800;color:var(--text-primary);font-size:.92rem;margin-top:2px" id="greetTable">Table 05</div>
+                        </div>
+                        <div style="padding:10px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
+                            <div style="color:var(--text-muted);font-size:.70rem;text-transform:uppercase;letter-spacing:0.04em;font-weight:700">Loyalty Timeline</div>
+                            <div style="font-weight:800;color:#0b5497;font-size:.92rem;margin-top:2px" id="greetVisits">5th Visit</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accompanying Party Highlight -->
+            <div id="greetLinkedContainer" style="display:none;margin-bottom:14px;padding:12px 16px;border-radius:14px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;font-size:.86rem">
+                <div style="font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:2px;color:#0b5497">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Accompanying Party / Welcome Also:
+                </div>
+                <div id="greetLinkedText" style="color:#0f172a;font-weight:700;margin-left:26px">Wife (Sarah), Brother (Omar)</div>
+            </div>
+
+            <!-- Last Visit & What He Did Memory (Customer Delight / Surprise) -->
+            <div id="greetLastActivityRow" style="display:none;margin-bottom:14px;padding:12px 16px;border-radius:14px;background:#fffbeb;border:1.5px solid #fde68a;font-size:.86rem">
+                <div style="font-weight:800;color:#b45309;display:flex;align-items:center;gap:8px;margin-bottom:3px">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    What He Did Last Time / Surprise Service Memory:
+                </div>
+                <div id="greetLastActivityText" style="color:#78350f;font-weight:700;font-size:.88rem;margin-left:24px">Ordered medium-rare Ribeye, sat at Table 05 near fireplace.</div>
+            </div>
+
+            <!-- Personalized Memory & Preferences -->
+            <div style="padding:14px 18px;border-radius:16px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;flex-direction:column;gap:8px;font-size:.84rem;margin-bottom:14px">
+                <div id="greetDietaryRow" style="display:none">
+                    <strong style="color:#0b5497" id="greetDietaryLabel">Dietary Preferences:</strong> <span id="greetDietaryText" style="color:var(--text-primary)"></span>
+                </div>
+                <div id="greetBeverageRow" style="display:none">
+                    <strong style="color:#0b5497" id="greetBeverageLabel">Beverage Choice:</strong> <span id="greetBeverageText" style="color:var(--text-primary)"></span>
+                </div>
+                <div id="greetNotesRow" style="display:none">
+                    <strong style="color:#0b5497">Hospitality Notes:</strong> <span id="greetNotesText" style="color:var(--text-primary)"></span>
+                </div>
+                <div id="greetDefaultNote" style="color:var(--text-muted);font-style:italic">
+                    Ready to deliver personalized VIP luxury experience!
+                </div>
+            </div>
+
+            <!-- Complete Visit History Timeline & Gallery -->
+            <div style="margin-bottom:18px;border-radius:16px;background:#ffffff;border:1px solid #e2e8f0;padding:14px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                    <div style="font-size:.82rem;font-weight:800;color:var(--text-primary);display:flex;align-items:center;gap:6px">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        All Recorded Visits Timeline (<span id="historyVisitsCount" style="color:#0b5497">1</span>)
+                    </div>
+                    <span style="font-size:.70rem;color:var(--text-muted);letter-spacing:0.02em">Live Biometric Timeline</span>
+                </div>
+                <div id="greetHistoryTimeline" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;max-height:115px">
+                    <!-- Dynamic Past Visit Thumbnails Stream -->
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div style="display:flex;gap:10px">
+                <button onclick="speakVipGreeting()" class="btn btn-secondary" style="flex:1;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px">
+                    Speak Welcome
+                </button>
+                <a id="greetProfileLink" href="#" target="_blank" class="btn btn-secondary" style="flex:1;font-weight:800;color:#0b5497;background:#f0f9ff;border:1px solid #bae6fd;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none">
+                    360° Profile →
+                </a>
+                <button onclick="dismissVipGreetingModal()" class="btn btn-primary" style="flex:1.5;background:#0b5497;color:#fff;border:none;font-weight:800;box-shadow:0 4px 14px rgba(11,84,151,0.3)">
+                    Escort VIP
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- UNKNOWN VISITOR DETECTED - LIVE POPUP MODAL                     -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="unknownVisitorModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:99999;align-items:center;justify-content:center;padding:16px" onclick="dismissUnknownModal()">
+    <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:20px;width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 25px 60px -15px rgba(11,84,151,0.3);overflow:hidden;animation:popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)" onclick="event.stopPropagation()">
+        
+        <!-- Header (Sticky) -->
+        <div style="padding:14px 20px;background:linear-gradient(90deg, rgba(11,84,151,0.08), transparent);border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
+            <div style="display:flex;align-items:center;gap:10px">
+                <div style="width:34px;height:34px;border-radius:10px;background:#0b5497;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:900;box-shadow:0 2px 8px rgba(11,84,151,0.25)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:18px;height:18px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div>
+                    <h3 style="font-size:1.05rem;font-weight:800;color:var(--text-primary);margin-bottom:1px">Unrecognized Visitor Detected</h3>
+                    <p style="font-size:.74rem;color:#0b5497;font-weight:600" id="popupTimestamp">Just now at Check-In Entrance</p>
+                </div>
+            </div>
+            <button type="button" onclick="dismissUnknownModal()" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;width:32px;height:32px;border-radius:50%;font-size:1rem;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s" title="Close">&times;</button>
+        </div>
+
+        <!-- Body (Scrollable for smaller laptop screens) -->
+        <div style="padding:18px 20px;overflow-y:auto;flex:1">
+            <div style="display:flex;gap:14px;margin-bottom:14px;align-items:center">
+                <!-- Face Photo with Clarity Badge -->
+                <div style="width:110px;height:110px;border-radius:14px;overflow:hidden;background:#f8fafc;border:2px solid #0b5497;position:relative;flex-shrink:0;box-shadow:0 4px 12px rgba(11,84,151,0.1)">
+                    <img id="popupFaceImg" src="" style="width:100%;height:100%;object-fit:cover" alt="visitor face" onerror="if(!this.dataset.retried){this.dataset.retried=1;const s=this;setTimeout(()=>{s.src=s.src.split('?')[0]+'?t='+Date.now()},350);}">
+                    <div id="popupClarityBadge" style="position:absolute;bottom:4px;right:4px;background:rgba(15,23,42,0.85);color:#10b981;font-size:.65rem;font-weight:800;padding:2px 6px;border-radius:4px">
+                        90% Clarity
+                    </div>
+                </div>
+
+                <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
+                    <h4 style="font-size:.90rem;font-weight:800;color:var(--text-primary);margin-bottom:4px">Assign Profile:</h4>
+                    <p style="font-size:.76rem;color:var(--text-muted);margin-bottom:10px;line-height:1.3">Captured in high clarity. Quickly enroll them to remember their hospitality preferences:</p>
+                    
+                    <div style="display:flex;gap:8px">
+                        <button type="button" onclick="showAssignTab('vip')" id="btnTabVip" class="btn btn-primary btn-sm" style="flex:1;background:#0b5497;border:none;font-weight:800;font-size:.78rem;padding:6px 10px">
+                            Enroll VIP Guest
+                        </button>
+                        {% if user and not user.is_hospitality_only() %}
+                        <button type="button" onclick="showAssignTab('staff')" id="btnTabStaff" class="btn btn-secondary btn-sm" style="flex:1;font-weight:700;font-size:.78rem;padding:6px 10px">
+                            Enroll Staff
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mode Toggle: New VIP vs Add Angle to Existing VIP -->
+            <div style="display:flex;background:#f1f5f9;border-radius:10px;padding:3px;margin-bottom:12px;border:1px solid #e2e8f0">
+                <button type="button" onclick="setVipActionType('new')" id="btnActionNew" class="btn btn-sm" style="flex:1;background:#0b5497;color:#fff;font-weight:800;border-radius:8px;font-size:.78rem;padding:5px 8px">
+                    New VIP Guest
+                </button>
+                <button type="button" onclick="setVipActionType('angle')" id="btnActionAngle" class="btn btn-sm" style="flex:1;background:transparent;color:var(--text-muted);font-weight:700;border-radius:8px;font-size:.78rem;padding:5px 8px">
+                    Add Angle to Saved VIP
+                </button>
+            </div>
+
+            <!-- Add Angle to Existing VIP Form -->
+            <form id="formAppendAngle" onsubmit="submitAppendAngle(event)" style="display:none;flex-direction:column;gap:12px">
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:#0b5497;display:block;margin-bottom:6px">Select Saved Guest / VIP *</label>
+                    <select id="existingGuestSelect" required class="form-input" style="width:100%;padding:10px 12px;background:#ffffff;border:1.5px solid #0b5497;border-radius:8px;color:#0f172a">
+                        <option value="">-- Choose Person to Append Camera Angle --</option>
+                        {% for g in guests %}
+                        <option value="{{ g.id }}">{{ g.full_name }} ({{ g.vip_label() }} • {{ g.preferred_table or 'Main Lounge' }})</option>
+                        {% endfor %}
+                    </select>
+                    <small style="color:var(--text-muted);font-size:.76rem;margin-top:6px;display:block">
+                        <strong>Missed Angle Recovery:</strong> This will combine this new camera snapshot angle with their profile so the AI will recognize them even in difficult angles/lighting!
+                    </small>
+                </div>
+
+                <div style="display:flex;gap:10px;margin-top:10px">
+                    <button type="button" onclick="dismissUnknownModal()" class="btn btn-secondary" style="flex:1">Cancel</button>
+                    <button type="submit" id="btnSubmitAppend" class="btn btn-primary" style="flex:2;background:#0b5497;border:none;font-weight:800">
+                        Merge Angle with VIP
+                    </button>
+                </div>
+            </form>
+
+            <!-- VIP Quick Assign Form -->
+            <form id="formAssignVip" onsubmit="submitAssignVip(event)" style="display:flex;flex-direction:column;gap:12px">
+                <!-- Property Type Segment: Restaurant vs Hotel -->
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:6px">Establishment / Hospitality Type *</label>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f1f5f9;padding:4px;border-radius:10px;border:1px solid #e2e8f0">
+                        <button type="button" onclick="setPropertyType('restaurant')" id="btnPropRestaurant" style="padding:8px;border-radius:8px;border:none;font-weight:800;font-size:.85rem;background:#0b5497;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+                            Restaurant / Lounge
+                        </button>
+                        <button type="button" onclick="setPropertyType('hotel')" id="btnPropHotel" style="padding:8px;border-radius:8px;border:none;font-weight:700;font-size:.85rem;background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+                            Hotel / Resort
+                        </button>
+                    </div>
+                    <input type="hidden" id="vipPropertyType" value="restaurant">
+                </div>
+
+                <input type="hidden" id="assignFaceId" name="face_id">
+                
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Full Name *</label>
+                    <input type="text" id="vipFullName" required placeholder="e.g. Sheikh Mohammed / John Doe" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div>
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">VIP Tier</label>
+                        <select id="vipTier" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                            <option value="platinum">Platinum VIP</option>
+                            <option value="gold" selected>Gold VIP</option>
+                            <option value="silver">Silver VIP</option>
+                            <option value="bronze">Bronze VIP</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Restaurant Field -->
+                    <div id="fieldRestaurantContainer">
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Preferred Table / Booth</label>
+                        <input type="text" id="vipTable" placeholder="e.g. Table 05 / Window Booth" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                    </div>
+
+                    <!-- Hotel Field -->
+                    <div id="fieldHotelContainer" style="display:none">
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Preferred Suite / Floor / View</label>
+                        <input type="text" id="vipRoomType" placeholder="e.g. Presidential Suite / Ocean View" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Accompanying People / Linked Guests</label>
+                    <input type="text" id="vipLinkedGuests" placeholder="e.g. Wife (Sarah), Brother (Omar), Assistant (David)" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #93c5fd;border-radius:8px;color:#0f172a">
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div>
+                        <label id="labelDietary" style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Dietary & Food Choices</label>
+                        <input type="text" id="vipDietary" placeholder="e.g. Gluten-free, medium-rare steak" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                    </div>
+                    <div>
+                        <label id="labelBeverage" style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Favorite Drinks & Beverages</label>
+                        <input type="text" id="vipBeverage" placeholder="e.g. Sparkling water with lime, espresso" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                    </div>
+                </div>
+
+                <div>
+                    <label id="labelNotes" style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">What was he doing / Special Hospitality Memory Note</label>
+                    <input type="text" id="vipNotes" placeholder="e.g. Celebrated anniversary, loved table 05 near fireplace" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                </div>
+
+                <div style="display:flex;gap:10px;margin-top:10px">
+                    <button type="button" onclick="dismissUnknownModal()" class="btn btn-secondary" style="flex:1">Skip / Dismiss</button>
+                    <button type="submit" id="btnSubmitVip" class="btn btn-primary" style="flex:2;background:#0b5497;border:none;font-weight:800">Save & Welcome VIP</button>
+                </div>
+            </form>
+
+            <!-- Staff Quick Form -->
+            <form id="formAssignStaff" onsubmit="submitAssignStaff(event)" style="display:none;flex-direction:column;gap:12px">
+                <div>
+                    <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Employee Full Name *</label>
+                    <input type="text" id="staffFullName" required placeholder="e.g. Sarah Jenkins" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div>
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Department</label>
+                        <input type="text" id="staffDepartment" value="Operations" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                    </div>
+                    <div>
+                        <label style="font-size:.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:4px">Job Title</label>
+                        <input type="text" id="staffPosition" value="Staff Member" class="form-input" style="width:100%;padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a">
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:10px;margin-top:10px">
+                    <button type="button" onclick="dismissUnknownModal()" class="btn btn-secondary" style="flex:1">Skip / Dismiss</button>
+                    <button type="submit" id="btnSubmitStaff" class="btn btn-primary" style="flex:2;font-weight:800;background:#0b5497;color:#fff">Enroll Staff Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Audio Chime for Live Arrival -->
+<audio id="chimeAudio" preload="auto">
+    <source src="data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU..." type="audio/wav">
+</audio>
+
+<script>
+// ── Live Monitor State ──
+let seenUnknownIds = new Set();
+let seenVisitIds = new Set();
+let maxKnownVisitId = 0;
+let maxKnownUnknownId = null;
+let isUnknownModalOpen = false;
+let currentGreetingData = null;
+let currentFaceId = null;
+
+// Track existing visit cards
+document.querySelectorAll('.visit-card').forEach(el => {
+    const vid = parseInt(el.getAttribute('data-id'));
+    if (vid) {
+        seenVisitIds.add(vid);
+        if (vid > maxKnownVisitId) maxKnownVisitId = vid;
+    }
+});
+
+let isPollingUnknown = false;
+async function pollUnknownFaceArrivals() {
+    if (document.hidden) {
+        setTimeout(pollUnknownFaceArrivals, 8000);
+        return;
+    }
+    if (isUnknownModalOpen || isPollingUnknown) {
+        setTimeout(pollUnknownFaceArrivals, 250);
+        return;
+    }
+    isPollingUnknown = true;
+    const t0 = performance.now();
+    try {
+        const url = (maxKnownUnknownId !== null && maxKnownUnknownId > 0)
+            ? `/api/unknown-faces/stream?since_id=${maxKnownUnknownId}&t=${Date.now()}`
+            : `/api/unknown-faces/stream?t=${Date.now()}`;
+        const res = await fetch(url);
+        const t1 = performance.now();
+        const roundtrip = Math.round(t1 - t0);
+        const latEl = document.getElementById('latencyValue');
+        if (latEl && (!liveEventSource || liveEventSource.readyState !== EventSource.OPEN)) {
+            latEl.innerText = roundtrip;
+        }
+
+        if (res.ok) {
+            const faces = await res.json();
+            if (Array.isArray(faces) && faces.length > 0) {
+                // On initial page load, remember highest ID so older past captures don't trigger
+                if (maxKnownUnknownId === null) {
+                    maxKnownUnknownId = Math.max(...faces.map(f => f.id));
+                    faces.forEach(f => seenUnknownIds.add(f.id));
+                } else {
+                    // Detect any newly captured face with id > maxKnownUnknownId
+                    const newFaces = faces
+                        .filter(f => f.id > maxKnownUnknownId && !seenUnknownIds.has(f.id))
+                        .sort((a, b) => b.id - a.id);
+                        
+                    if (newFaces.length > 0) {
+                        const latest = newFaces[0];
+                        maxKnownUnknownId = Math.max(maxKnownUnknownId, ...newFaces.map(f => f.id));
+                        newFaces.forEach(f => seenUnknownIds.add(f.id));
+                        triggerUnknownPopup(latest);
+                    }
+                }
+            } else if (maxKnownUnknownId === null) {
+                maxKnownUnknownId = 0;
+            }
+        }
+    } catch (e) {
+    } finally {
+        isPollingUnknown = false;
+        const isSseConnected = (liveEventSource && liveEventSource.readyState === EventSource.OPEN);
+        const nextDelay = isSseConnected ? 500 : 400;
+        setTimeout(pollUnknownFaceArrivals, nextDelay);
+    }
+}
+
+// ── Instant Zero-Latency Real-Time Event Stream (SSE & WebSocket) ──
+let liveEventSource = null;
+function initLiveEventStream() {
+    try {
+        if (typeof EventSource !== 'undefined') {
+            if (liveEventSource) liveEventSource.close();
+            
+            liveEventSource = new EventSource('/api/live-events-stream');
+
+            liveEventSource.addEventListener('connected', function(e) {
+                console.log("[FaceAttend] Instant SSE Live Stream Connected to Camera Engine");
+                const latEl = document.getElementById('latencyValue');
+                if (latEl) latEl.innerText = '0 (Live Stream)';
+            });
+
+            liveEventSource.addEventListener('vip_arrival', function(e) {
+                try {
+                    const data = JSON.parse(e.data);
+                    if (data) handleInstantVipArrival(data);
+                } catch(err) {}
+            });
+
+            liveEventSource.addEventListener('unknown_face', function(e) {
+                try {
+                    const data = JSON.parse(e.data);
+                    if (data) handleInstantUnknownFace(data);
+                } catch(err) {}
+            });
+
+            liveEventSource.onerror = function() {
+                if (liveEventSource && liveEventSource.readyState === EventSource.CLOSED) {
+                    setTimeout(initLiveEventStream, 1500);
+                }
+            };
+        }
+    } catch(e) {
+        console.warn("SSE init fallback:", e);
+    }
+}
+
+// Start Stream immediately
+initLiveEventStream();
+
+function handleInstantVipArrival(v) {
+    if (seenVisitIds.has(v.id)) return;
+    seenVisitIds.add(v.id);
+    if (v.id) maxKnownVisitId = Math.max(maxKnownVisitId, v.id);
+
+    const container = document.getElementById('live-visits-container');
+    if (!container) return;
+
+    // Remove empty placeholder
+    const emptyPlaceholder = container.querySelector('div[style*="text-align:center"]');
+    if (emptyPlaceholder) emptyPlaceholder.remove();
+
+    const isHotel = (v.property_type || '').toLowerCase() === 'hotel';
+    const card = document.createElement('div');
+    card.className = 'visit-card';
+    card.setAttribute('data-id', v.id);
+    card.style = 'display:flex;gap:18px;padding:18px;border-radius:16px;background:#ffffff;border:1.5px solid #0b5497;box-shadow:0 6px 20px rgba(11,84,151,0.14);animation:popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);margin-bottom:12px';
+
+    const cleanPath = v.snapshot_path.startsWith('/') ? v.snapshot_path.slice(1) : v.snapshot_path;
+    const snapUrl = `/${cleanPath}`;
+    card.innerHTML = `
+        <div style="width:92px;height:92px;border-radius:14px;overflow:hidden;background:#f8fafc;border:2px solid #0b5497;flex-shrink:0;cursor:pointer;position:relative" onclick="openPhotoModal('${snapUrl}', '${v.full_name} — ${v.visited_at}')">
+            <img src="${snapUrl}" style="width:100%;height:100%;object-fit:cover" alt="snap" onerror="if(!this.dataset.retried){this.dataset.retried=1;const s=this;setTimeout(()=>{s.src=s.src.split('?')[0]+'?r=1'},100);}">
+            <span style="position:absolute;bottom:4px;right:4px;background:rgba(15,23,42,0.85);color:#10b981;font-size:.62rem;font-weight:800;padding:1px 5px;border-radius:4px">${v.confidence_score}%</span>
+        </div>
+        <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div>
+                    <div style="font-size:1.2rem;font-weight:800;color:var(--text-primary);display:flex;align-items:center;gap:10px">
+                        <span>${v.full_name}</span>
+                        <button onclick="openDossierFromElement(this)"
+                            data-id="${v.id}"
+                            data-guest-id="${v.guest_id || v.id}"
+                            data-name="${v.full_name}"
+                            data-tier="${v.vip_label}"
+                            data-table="${v.preferred_table || 'Main Lounge'}"
+                            data-visits="${v.total_visits}"
+                            data-linked="${v.linked_guests || ''}"
+                            data-dietary="${v.dietary_restrictions || ''}"
+                            data-beverage="${v.beverage_preferences || ''}"
+                            data-notes="${v.notes || ''}"
+                            data-snapshot="${v.snapshot_path}"
+                            data-score="${v.confidence_score}"
+                            class="btn btn-secondary btn-sm" style="font-size:.74rem;padding:4px 10px;border-radius:8px;color:#0b5497;background:rgba(11,84,151,0.08);border:1px solid rgba(11,84,151,0.25);font-weight:800">
+                            Show Full Dossier
+                        </button>
+                    </div>
+                    <div style="font-size:.84rem;color:var(--text-secondary);margin-top:4px">
+                        ${isHotel ? 'Reserved Suite:' : 'Reserved Setting:'} <strong style="color:var(--text-primary)">${isHotel ? (v.preferred_room_type || 'Executive Suite') : (v.preferred_table || 'Main Lounge')}</strong> • 
+                        Visits: <strong style="color:#0b5497">${v.total_visits}</strong>
+                    </div>
+                </div>
+                <span style="background:rgba(11,84,151,0.1);color:#0b5497;border:1px solid rgba(11,84,151,0.25);font-size:.76rem;padding:5px 14px;border-radius:99px;font-weight:800">
+                    ${v.vip_label}
+                </span>
+            </div>
+            ${v.linked_guests ? `<div style="margin-top:10px;padding:9px 14px;border-radius:12px;background:#f0f9ff;border:1px solid #bae6fd;font-size:.84rem;color:#0369a1;display:flex;align-items:center;gap:8px"><span><strong>Accompanying Party:</strong> ${v.linked_guests}</span></div>` : ''}
+            ${(v.dietary_restrictions || v.beverage_preferences || v.notes) ? `
+            <div style="margin-top:10px;padding:10px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:.83rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px">
+                ${v.dietary_restrictions ? `<div><strong>${isHotel ? 'Room Amenities:' : 'Dietary:'}</strong> ${v.dietary_restrictions}</div>` : ''}
+                ${v.beverage_preferences ? `<div><strong>${isHotel ? 'Welcome Drink:' : 'Beverage:'}</strong> ${v.beverage_preferences}</div>` : ''}
+                ${v.notes ? `<div><strong>Notes:</strong> ${v.notes}</div>` : ''}
+            </div>` : ''}
+        </div>
+    `;
+    container.prepend(card);
+
+    if (v.id !== lastGreetedVisitId) {
+        lastGreetedVisitId = v.id;
+        triggerVipGreetingModal(v);
+    }
+
+    const counterEl = document.getElementById('vipArrivalsCount');
+    if (counterEl) {
+        counterEl.innerText = `${seenVisitIds.size} VIP Guests`;
+    }
+}
+
+function handleInstantUnknownFace(u) {
+    if (seenUnknownIds.has(u.id)) return;
+    seenUnknownIds.add(u.id);
+    maxKnownUnknownId = Math.max(maxKnownUnknownId || 0, u.id);
+    triggerUnknownPopup({
+        id: u.id,
+        snapshot_path: u.snapshot_path,
+        clarity_score: u.det_score || 85,
+        timestamp: u.captured_at || 'Just now'
+    });
+}
+
+// Live monitor poll for recognized VIP guest arrivals (ultra-fast fallback)
+let lastGreetedVisitId = null;
+let isPollingVip = false;
+async function pollLiveVipVisits() {
+    if (document.hidden) {
+        setTimeout(pollLiveVipVisits, 5000);
+        return;
+    }
+    if (isPollingVip) {
+        setTimeout(pollLiveVipVisits, 150);
+        return;
+    }
+    isPollingVip = true;
+    try {
+        const url = maxKnownVisitId > 0 
+            ? `/api/hospitality/live-stream?since_id=${maxKnownVisitId}&t=${Date.now()}`
+            : `/api/hospitality/live-stream?t=${Date.now()}`;
+        const res = await fetch(url);
+        if (res.ok) {
+            const visits = await res.json();
+            if (Array.isArray(visits) && visits.length > 0) {
+                for (let i = visits.length - 1; i >= 0; i--) {
+                    handleInstantVipArrival(visits[i]);
+                }
+            }
+        }
+    } catch (e) {
+    } finally {
+        isPollingVip = false;
+        const isSseConnected = (liveEventSource && liveEventSource.readyState === EventSource.OPEN);
+        const nextDelay = isSseConnected ? 500 : 400;
+        setTimeout(pollLiveVipVisits, nextDelay);
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        if (!isPollingVip) pollLiveVipVisits();
+        if (!isPollingUnknown) pollUnknownFaceArrivals();
+    }
+});
+
+// ── Latency Test Routine ──
+async function runLatencyTest() {
+    const latBtn = document.querySelector('button[onclick="runLatencyTest()"]');
+    if(latBtn) latBtn.innerText = 'Testing...';
+    
+    // 1. Tell backend to insert a dummy face
+    const t0 = performance.now();
+    try {
+        const res = await fetch('/api/test-latency/insert-face', {method: 'POST'});
+        const result = await res.json();
+        
+        if (result.status === 'success') {
+            const insertedId = result.id;
+            console.log("Dummy face inserted at", new Date().toISOString(), "with ID", insertedId);
+            
+            // The polling loop (pollUnknownFaceArrivals) will pick this up
+            // We can add a custom event or let the popup show
+            const checkInterval = setInterval(() => {
+                if (currentFaceId === insertedId || seenUnknownIds.has(insertedId)) {
+                    const t1 = performance.now();
+                    clearInterval(checkInterval);
+                    const latency = Math.round(t1 - t0);
+                    alert(`End-to-End Latency Test:\n- Time from DB Insert to UI Popup: ${latency} ms\n- Fast polling is working correctly!`);
+                    if(latBtn) latBtn.innerText = 'Run API Latency Test';
+                }
+            }, 50);
+            
+            // Timeout
+            setTimeout(() => {
+                clearInterval(checkInterval);
+                if(latBtn) latBtn.innerText = 'Run API Latency Test';
+            }, 10000);
+        } else {
+            alert("Backend Error: " + result.detail);
+            if(latBtn) latBtn.innerText = 'Test Failed';
+        }
+    } catch(e) {
+        alert("Network Error: " + e.message);
+        if(latBtn) latBtn.innerText = 'Test Failed';
+    }
+}
+
+function triggerUnknownPopup(face) {
+    currentFaceId = face.id;
+    document.getElementById('assignFaceId').value = face.id;
+    const cleanFacePath = face.snapshot_path.startsWith('/') ? face.snapshot_path.slice(1) : face.snapshot_path;
+    document.getElementById('popupFaceImg').src = '/' + cleanFacePath;
+    document.getElementById('popupClarityBadge').innerText = face.clarity_score + '% Clarity';
+    document.getElementById('popupTimestamp').innerText = face.timestamp;
+    document.getElementById('vipFullName').value = '';
+    document.getElementById('staffFullName').value = '';
+    
+    playUnknownAlert();
+
+    document.getElementById('unknownVisitorModal').style.display = 'flex';
+    isUnknownModalOpen = true;
+    showAssignTab('vip');
+    setTimeout(() => document.getElementById('vipFullName').focus(), 150);
+}
+
+function dismissUnknownModal() {
+    const modal = document.getElementById('unknownVisitorModal');
+    if (modal) modal.style.display = 'none';
+    isUnknownModalOpen = false;
+    if (currentFaceId) {
+        seenUnknownIds.add(currentFaceId);
+        lastPopupFaceId = currentFaceId;
+    }
+}
+
+function openDossierFromElement(btn) {
+    const v = {
+        id: btn.getAttribute('data-id'),
+        guest_id: btn.getAttribute('data-guest-id') || btn.getAttribute('data-id'),
+        full_name: btn.getAttribute('data-name'),
+        vip_label: btn.getAttribute('data-tier'),
+        preferred_table: btn.getAttribute('data-table'),
+        total_visits: parseInt(btn.getAttribute('data-visits')) || 1,
+        linked_guests: btn.getAttribute('data-linked'),
+        dietary_restrictions: btn.getAttribute('data-dietary'),
+        beverage_preferences: btn.getAttribute('data-beverage'),
+        notes: btn.getAttribute('data-notes'),
+        snapshot_path: btn.getAttribute('data-snapshot'),
+        confidence_score: btn.getAttribute('data-score') || '90'
+    };
+    triggerVipGreetingModal(v);
+}
+
+function setPropertyType(type) {
+    document.getElementById('vipPropertyType').value = type;
+    const btnRest = document.getElementById('btnPropRestaurant');
+    const btnHotel = document.getElementById('btnPropHotel');
+    const restCont = document.getElementById('fieldRestaurantContainer');
+    const hotelCont = document.getElementById('fieldHotelContainer');
+    const labelDiet = document.getElementById('labelDietary');
+    const labelBev = document.getElementById('labelBeverage');
+    const labelNotes = document.getElementById('labelNotes');
+
+    if (type === 'restaurant') {
+        btnRest.style.background = '#0b5497';
+        btnRest.style.color = '#ffffff';
+        btnRest.style.fontWeight = '800';
+        btnHotel.style.background = 'transparent';
+        btnHotel.style.color = 'var(--text-muted)';
+        btnHotel.style.fontWeight = '700';
+
+        restCont.style.display = 'block';
+        hotelCont.style.display = 'none';
+        labelDiet.innerText = 'Dining & Dietary Choices (Favorite Foods)';
+        labelBev.innerText = 'Favorite Drinks & Table Beverages';
+        labelNotes.innerText = 'What was he doing / Preferred Table Memory';
+        document.getElementById('vipNotes').placeholder = 'e.g. Celebrated birthday, loves Table 05 near window, orders medium-rare steak';
+    } else {
+        btnHotel.style.background = '#0b5497';
+        btnHotel.style.color = '#ffffff';
+        btnHotel.style.fontWeight = '800';
+        btnRest.style.background = 'transparent';
+        btnRest.style.color = 'var(--text-muted)';
+        btnRest.style.fontWeight = '700';
+
+        restCont.style.display = 'none';
+        hotelCont.style.display = 'block';
+        labelDiet.innerText = 'Room Amenities & Pillow / Temperature Choice';
+        labelBev.innerText = 'Minibar & Welcome Drink Preference';
+        labelNotes.innerText = 'Previous Hotel Stay & Special Requests';
+        document.getElementById('vipNotes').placeholder = 'e.g. High floor corner suite, extra feather pillows, quiet room for meetings';
+    }
+}
+
+// ── VIP Live Greeting & Memory Dossier Modal ──
+function triggerVipGreetingModal(v) {
+    currentGreetingData = v;
+    document.getElementById('greetName').innerText = v.full_name;
+    document.getElementById('greetTierBadge').innerText = v.vip_label;
+
+    const gId = v.guest_id || v.id;
+    const pLink = document.getElementById('greetProfileLink');
+    if (pLink && gId) {
+        pLink.href = '/hospitality/guests/' + gId;
+    }
+    
+    // Check if Restaurant vs Hotel
+    const propType = (v.property_type || 'restaurant').toLowerCase();
+    const isHotel = propType === 'hotel';
+    
+    document.getElementById('greetSettingTitle').innerText = isHotel ? 'Reserved Suite' : 'Reserved Setting';
+    document.getElementById('greetTable').innerText = isHotel ? (v.preferred_room_type || v.preferred_table || 'Executive Suite') : (v.preferred_table || 'Main Lounge');
+    document.getElementById('greetVisits').innerText = v.total_visits + (v.total_visits === 1 ? 'st Visit' : v.total_visits === 2 ? 'nd Visit' : v.total_visits === 3 ? 'rd Visit' : 'th Visit');
+    
+    const snapPath = v.snapshot_path ? (v.snapshot_path.startsWith('/') ? v.snapshot_path : '/' + v.snapshot_path) : '';
+    document.getElementById('greetFaceImg').src = snapPath ? snapPath : '/static/avatar-placeholder.png';
+    document.getElementById('greetMatchBadge').innerText = v.confidence_score + '% Match';
+
+    // Accompanying delegation
+    const linkedCont = document.getElementById('greetLinkedContainer');
+    if (v.linked_guests && v.linked_guests.trim()) {
+        document.getElementById('greetLinkedText').innerText = v.linked_guests;
+        linkedCont.style.display = 'block';
+    } else {
+        linkedCont.style.display = 'none';
+    }
+
+    // Last Visit & Surprise Activity Memory
+    const actRow = document.getElementById('greetLastActivityRow');
+    if (v.last_activity && v.last_activity.trim()) {
+        document.getElementById('greetLastActivityText').innerText = v.last_activity;
+        actRow.style.display = 'block';
+    } else {
+        actRow.style.display = 'none';
+    }
+
+    // Dietary / Amenities
+    let hasExtra = false;
+    const dRow = document.getElementById('greetDietaryRow');
+    if (v.dietary_restrictions && v.dietary_restrictions.trim()) {
+        document.getElementById('greetDietaryLabel').innerText = isHotel ? 'Room Amenities:' : 'Dietary Preferences:';
+        document.getElementById('greetDietaryText').innerText = v.dietary_restrictions;
+        dRow.style.display = 'block';
+        hasExtra = true;
+    } else {
+        dRow.style.display = 'none';
+    }
+
+    // Beverage
+    const bRow = document.getElementById('greetBeverageRow');
+    if (v.beverage_preferences && v.beverage_preferences.trim()) {
+        document.getElementById('greetBeverageLabel').innerText = isHotel ? 'Welcome Drink:' : 'Beverage Choice:';
+        document.getElementById('greetBeverageText').innerText = v.beverage_preferences;
+        bRow.style.display = 'block';
+        hasExtra = true;
+    } else {
+        bRow.style.display = 'none';
+    }
+
+    // Notes
+    const nRow = document.getElementById('greetNotesRow');
+    if (v.notes && v.notes.trim()) {
+        document.getElementById('greetNotesText').innerText = v.notes;
+        nRow.style.display = 'block';
+        hasExtra = true;
+    } else {
+        nRow.style.display = 'none';
+    }
+
+    document.getElementById('greetDefaultNote').style.display = (hasExtra || (v.last_activity && v.last_activity.trim())) ? 'none' : 'block';
+
+    // Populate All Past Recorded Visits Timeline & Activities
+    loadGuestVisitsHistory(v.guest_id || v.id, v.total_visits);
+
+    playChime();
+    speakVipGreeting();
+
+    document.getElementById('vipGreetingModal').style.display = 'flex';
+}
+
+function dismissVipGreetingModal() {
+    const modal = document.getElementById('vipGreetingModal');
+    if (modal) modal.style.display = 'none';
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+async function loadGuestVisitsHistory(guestId, totalVisitsCount) {
+    const container = document.getElementById('greetHistoryTimeline');
+    const countSpan = document.getElementById('historyVisitsCount');
+    if (!container) return;
+    
+    countSpan.innerText = totalVisitsCount || '1';
+    container.innerHTML = '<div style="color:var(--text-muted);font-size:.78rem;padding:8px">Loading visit history...</div>';
+
+    if (!guestId) {
+        container.innerHTML = '<div style="color:var(--text-muted);font-size:.78rem;padding:8px">First recorded arrival today.</div>';
+        return;
+    }
+
+    try {
+        const res = await fetch(`/api/hospitality/guests/${guestId}/history?t=` + Date.now());
+        if (!res.ok) throw new Error();
+        const history = await res.json();
+        
+        if (!Array.isArray(history) || history.length === 0) {
+            container.innerHTML = '<div style="color:var(--text-muted);font-size:.78rem;padding:8px">First recorded arrival today.</div>';
+            return;
+        }
+
+        countSpan.innerText = history.length;
+        container.innerHTML = '';
+        
+        history.forEach((visit, idx) => {
+            const card = document.createElement('div');
+            card.style = 'flex:0 0 135px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center;cursor:pointer;transition:transform .2s;';
+            const cleanSnap = visit.snapshot_path ? (visit.snapshot_path.startsWith('/') ? visit.snapshot_path : '/' + visit.snapshot_path) : '';
+            const snapWithCache = cleanSnap ? `${cleanSnap}?t=${Date.now()}` : '';
+            card.onclick = () => openPhotoModal(snapWithCache, `${visit.visited_at} — ${visit.staff_note}`);
+            card.innerHTML = `
+                <div style="width:100%;height:58px;border-radius:6px;overflow:hidden;background:#f8fafc;position:relative;margin-bottom:4px;border:1px solid #e2e8f0">
+                    <img src="${snapWithCache}" style="width:100%;height:100%;object-fit:cover" alt="snap" onerror="this.onerror=null;this.src='/static/avatar-placeholder.png'">
+                    <span style="position:absolute;bottom:2px;right:2px;background:rgba(15,23,42,0.85);color:#10b981;font-size:.58rem;font-weight:800;padding:1px 4px;border-radius:4px">${visit.confidence_score}%</span>
+                </div>
+                <div style="font-size:.66rem;color:var(--text-primary);font-weight:700;text-align:center;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%">${visit.visited_at.split('—')[1] || visit.visited_at}</div>
+                <div style="font-size:.60rem;color:#0b5497;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center">${visit.staff_note || 'Visit #' + (history.length - idx)}</div>
+            `;
+            container.appendChild(card);
+        });
+    } catch(err) {
+        container.innerHTML = '<div style="color:var(--text-muted);font-size:.78rem;padding:8px">Visit recorded today.</div>';
+    }
+}
+
+// ── Enhanced Executive Voice Synthesis ───────────────────────
+let availableVoices = [];
+function loadSystemVoices() {
+    if ('speechSynthesis' in window) {
+        availableVoices = window.speechSynthesis.getVoices();
+    }
+}
+if ('speechSynthesis' in window) {
+    loadSystemVoices();
+    window.speechSynthesis.onvoiceschanged = loadSystemVoices;
+}
+
+function getBestExecutiveVoice() {
+    if (!availableVoices || availableVoices.length === 0) {
+        loadSystemVoices();
+    }
+    if (!availableVoices || availableVoices.length === 0) return null;
+
+    // Prioritized list of studio-quality / natural voices across Windows, Chrome, Edge, macOS, and iOS
+    const preferredVoicePatterns = [
+        /natural/i,
+        /neural/i,
+        /online/i,
+        /google us english/i,
+        /google uk english/i,
+        /microsoft aria/i,
+        /microsoft guy/i,
+        /microsoft jenny/i,
+        /microsoft sonia/i,
+        /microsoft ryan/i,
+        /samantha/i,
+        /serena/i,
+        /karen/i,
+        /daniel/i,
+        /en-us/i,
+        /en-gb/i,
+        /en/i
+    ];
+
+    for (const pattern of preferredVoicePatterns) {
+        const found = availableVoices.find(v => pattern.test(v.name) || pattern.test(v.voiceURI) || (pattern.test(v.lang) && !v.name.includes('David') && !v.name.includes('Zira')));
+        if (found) return found;
+    }
+
+    return availableVoices.find(v => v.lang && v.lang.startsWith('en')) || availableVoices[0];
+}
+
+function speakVipGreeting() {
+    if (!('speechSynthesis' in window) || !currentGreetingData) return;
+    window.speechSynthesis.cancel();
+    
+    let text = `Welcome back, ${currentGreetingData.full_name}. `;
+    const isHotel = (currentGreetingData.property_type || '').toLowerCase() === 'hotel';
+    
+    if (isHotel && currentGreetingData.preferred_room_type) {
+        text += `Your reserved ${currentGreetingData.preferred_room_type} is prepared and ready for your stay. `;
+    } else if (currentGreetingData.preferred_table) {
+        text += `Your reserved ${currentGreetingData.preferred_table} is prepared for you. `;
+    }
+
+    if (currentGreetingData.last_activity) {
+        text += `A warm note for our team: ${currentGreetingData.last_activity}. `;
+    }
+
+    if (currentGreetingData.linked_guests) {
+        text += `A sincere welcome to ${currentGreetingData.linked_guests} as well.`;
+    }
+
+    const utter = new SpeechSynthesisUtterance(text);
+    
+    // Select the best professional natural voice
+    const bestVoice = getBestExecutiveVoice();
+    if (bestVoice) {
+        utter.voice = bestVoice;
+        utter.lang = bestVoice.lang || 'en-US';
+    }
+
+    // Professional executive concierge cadence: calm, articulate, polished
+    utter.rate = 0.92;
+    utter.pitch = 1.0;
+    utter.volume = 1.0;
+    
+    window.speechSynthesis.speak(utter);
+}
+
+async function submitAssignVip(e) {
+    e.preventDefault();
+    if (!currentFaceId) return;
+    const btn = document.getElementById('btnSubmitVip');
+    btn.disabled = true;
+    btn.innerText = 'Enrolling VIP...';
+
+    const pType = document.getElementById('vipPropertyType').value;
+
+    const formData = new FormData();
+    formData.append('full_name', document.getElementById('vipFullName').value);
+    formData.append('vip_level', document.getElementById('vipTier').value);
+    formData.append('property_type', pType);
+    formData.append('preferred_table', document.getElementById('vipTable').value);
+    formData.append('preferred_room_type', document.getElementById('vipRoomType').value);
+    formData.append('linked_guests', document.getElementById('vipLinkedGuests').value);
+    formData.append('dietary_restrictions', document.getElementById('vipDietary').value);
+    formData.append('beverage_preferences', document.getElementById('vipBeverage').value);
+    formData.append('notes', document.getElementById('vipNotes').value);
+
+    try {
+        const res = await fetch(`/api/unknown-faces/${currentFaceId}/assign-vip`, {
+            method: 'POST',
+            body: formData
+        });
+        const result = await res.json();
+        if (res.ok) {
+            alert(result.message || 'VIP successfully enrolled!');
+            dismissUnknownModal();
+            window.location.reload();
+        } else {
+            alert(result.detail || 'Failed to enroll VIP');
+        }
+    } catch (err) {
+        alert('Network error while enrolling VIP');
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Save & Welcome VIP';
+    }
+}
+
+function showAssignTab(tab) {
+    const vipTab = document.getElementById('btnTabVip');
+    const staffTab = document.getElementById('btnTabStaff');
+    const formVip = document.getElementById('formAssignVip');
+    const formStaff = document.getElementById('formAssignStaff');
+    const formAppend = document.getElementById('formAppendAngle');
+    const modeToggle = document.getElementById('btnActionNew')?.parentElement;
+
+    if (tab === 'vip') {
+        if (vipTab) { vipTab.style.background = '#0b5497'; vipTab.style.color = '#ffffff'; }
+        if (staffTab) { staffTab.style.background = 'transparent'; staffTab.style.color = 'var(--text-muted)'; }
+        if (modeToggle) modeToggle.style.display = 'flex';
+        setVipActionType('new');
+        if (formStaff) formStaff.style.display = 'none';
+    } else {
+        if (staffTab) { staffTab.style.background = '#0b5497'; staffTab.style.color = '#ffffff'; }
+        if (vipTab) { vipTab.style.background = 'transparent'; vipTab.style.color = 'var(--text-muted)'; }
+        if (modeToggle) modeToggle.style.display = 'none';
+        if (formVip) formVip.style.display = 'none';
+        if (formAppend) formAppend.style.display = 'none';
+        if (formStaff) formStaff.style.display = 'flex';
+    }
+}
+
+function setVipActionType(type) {
+    const btnNew = document.getElementById('btnActionNew');
+    const btnAngle = document.getElementById('btnActionAngle');
+    const formVip = document.getElementById('formAssignVip');
+    const formAppend = document.getElementById('formAppendAngle');
+
+    if (type === 'new') {
+        if (btnNew) { btnNew.style.background = '#0b5497'; btnNew.style.color = '#ffffff'; btnNew.style.fontWeight = '800'; }
+        if (btnAngle) { btnAngle.style.background = 'transparent'; btnAngle.style.color = 'var(--text-muted)'; btnAngle.style.fontWeight = '700'; }
+        if (formVip) formVip.style.display = 'flex';
+        if (formAppend) formAppend.style.display = 'none';
+    } else {
+        if (btnAngle) { btnAngle.style.background = '#0b5497'; btnAngle.style.color = '#ffffff'; btnAngle.style.fontWeight = '800'; }
+        if (btnNew) { btnNew.style.background = 'transparent'; btnNew.style.color = 'var(--text-muted)'; btnNew.style.fontWeight = '700'; }
+        if (formVip) formVip.style.display = 'none';
+        if (formAppend) formAppend.style.display = 'flex';
+    }
+}
+
+async function submitAppendAngle(e) {
+    e.preventDefault();
+    if (!currentFaceId) return;
+    const guestId = document.getElementById('existingGuestSelect').value;
+    if (!guestId) {
+        alert('Please select a saved guest from the list.');
+        return;
+    }
+    const btn = document.getElementById('btnSubmitAppend');
+    btn.disabled = true;
+    btn.innerText = 'Merging Angle...';
+
+    const formData = new FormData();
+    formData.append('guest_id', guestId);
+
+    try {
+        const res = await fetch(`/api/unknown-faces/${currentFaceId}/append-angle`, {
+            method: 'POST',
+            body: formData
+        });
+        const result = await res.json();
+        if (res.ok) {
+            alert(result.message || 'Camera angle successfully merged with VIP profile!');
+            dismissUnknownModal();
+            window.location.reload();
+        } else {
+            alert(result.detail || 'Failed to merge camera angle');
+        }
+    } catch (err) {
+        alert('Network error while merging camera angle');
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Merge Angle with VIP';
+    }
+}
+
+async function submitAssignStaff(e) {
+    e.preventDefault();
+    if (!currentFaceId) return;
+    const btn = document.getElementById('btnSubmitStaff');
+    btn.disabled = true;
+    btn.innerText = 'Enrolling Staff...';
+
+    const formData = new FormData();
+    formData.append('full_name', document.getElementById('staffFullName').value);
+    formData.append('department', document.getElementById('staffDepartment').value);
+    formData.append('position', document.getElementById('staffPosition').value);
+
+    try {
+        const res = await fetch(`/api/unknown-faces/${currentFaceId}/assign-staff`, {
+            method: 'POST',
+            body: formData
+        });
+        const result = await res.json();
+        if (res.ok) {
+            alert(result.message || 'Staff member successfully enrolled!');
+            dismissUnknownModal();
+            window.location.reload();
+        } else {
+            alert(result.detail || 'Failed to enroll staff');
+        }
+    } catch (err) {
+        alert('Network error while enrolling staff');
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Enroll Staff Member';
+    }
+}
+
+// ── Luxury Audio Synthesis (Distinct Sound for Known VIP vs Unknown Visitor) ──
+function playVipChime() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        
+        // Harmonic Luxury Chime (E5 -> G#5 -> B5 Bell Chime)
+        const notes = [659.25, 830.61, 987.77];
+        notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + (i * 0.10));
+            
+            gain.gain.setValueAtTime(0, now + (i * 0.10));
+            gain.gain.linearRampToValueAtTime(0.28, now + (i * 0.10) + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + (i * 0.10) + 0.7);
+            
+            osc.start(now + (i * 0.10));
+            osc.stop(now + (i * 0.10) + 0.75);
+        });
+    } catch(e) {}
+}
+
+function playUnknownAlert() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        
+        // Subtle Soft Attention Two-Tone Chime (C5 -> G5)
+        const notes = [523.25, 783.99];
+        notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + (i * 0.14));
+            
+            gain.gain.setValueAtTime(0, now + (i * 0.14));
+            gain.gain.linearRampToValueAtTime(0.22, now + (i * 0.14) + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + (i * 0.14) + 0.5);
+            
+            osc.start(now + (i * 0.14));
+            osc.stop(now + (i * 0.14) + 0.55);
+        });
+    } catch(e) {}
+}
+
+function playChime() {
+    playVipChime();
+}
+
+// Start Zero-Latency Live Event Stream and fast polling loops safely
+initLiveEventStream();
+setTimeout(pollUnknownFaceArrivals, 150);
+setTimeout(pollLiveVipVisits, 150);
+</script>
+
+<style>
+@keyframes popIn {
+    0% { opacity: 0; transform: scale(0.85) translateY(20px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+</style>
+{% endblock %}
