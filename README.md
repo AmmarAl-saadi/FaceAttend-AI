@@ -63,7 +63,7 @@ Follow the appliance setup docs in `deployment/` or run `install_system.bat` on 
 
 ---
 
-## Author
+## License & Copyright
 
-**Ammar Al-Saadi** — Full-Stack Software Engineer  
+**Copyright © 2026 Ammar Al-Saadi.** All rights reserved. See [LICENSE](./LICENSE).  
 [Portfolio & Live Demos](https://ammaral-saadi.github.io/Portfolio) · [LinkedIn](https://www.linkedin.com/in/ammar-al-saadi) · [GitHub](https://github.com/AmmarAl-saadi) · ammar.bzns@outlook.com
